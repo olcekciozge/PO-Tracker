@@ -1073,3 +1073,126 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
   font-size: 13px;
   color: var(--po-muted);
 }
+
+/* =========================================================
+   Ders kurulumu (değerlendirmeler + öğrenci listesi)
+   ========================================================= */
+.po-stat-warn { background: #fdf3ea; border-color: #f3d9c2; }
+.po-setup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .po-setup-grid { grid-template-columns: 1fr; }
+}
+.po-meter.is-ok::-webkit-progress-value { background: var(--po-olive); }
+.po-meter.is-ok::-moz-progress-bar { background: var(--po-olive); }
+
+.po-setup-form { display: flex; flex-direction: column; gap: 16px; margin: 0; }
+.po-setup-form .po-form-actions { align-items: center; }
+.po-setup-table td { vertical-align: top; padding: 10px 12px; }
+.po-setup-table tbody tr:hover td { background: transparent; }
+.po-col-weight { width: 150px; }
+.po-col-del { width: 96px; text-align: center; }
+
+/* Tablo içi alanlar: giriş sayfasındaki açık formlarla aynı görünüm */
+.po-setup-table input[type="text"],
+.po-setup-table input[type="number"] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--po-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--po-navy);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.po-setup-table input[type="number"] { -moz-appearance: textfield; }
+.po-setup-table input[type="number"]::-webkit-inner-spin-button,
+.po-setup-table input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.po-setup-table input:hover { border-color: #cfc9bc; }
+.po-setup-table input:focus { outline: none; border-color: var(--po-blue); box-shadow: 0 0 0 4px rgba(102, 130, 178, .2); }
+.po-setup-table input::placeholder { color: #9aa0ad; font-weight: 500; }
+.po-setup-table tr.is-new input { border-style: dashed; background: var(--po-page); }
+.po-setup-table tr.is-new input:focus { border-style: solid; background: #fff; }
+
+/* Ağırlık alanının sağında % işareti */
+.po-cell-field { display: block; margin: 0; }
+.po-suffix { position: relative; display: block; margin: 0; }
+.po-suffix input { padding-right: 34px !important; text-align: right; }
+.po-suffix .po-suffix-sign {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--po-muted); font-weight: 700; pointer-events: none;
+}
+
+/* "Sil" seçimi: hap şeklinde düğme */
+.po-del {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 14px;
+  border: 1px solid var(--po-line); border-radius: 999px;
+  font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--po-muted); cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.po-del:hover { border-color: #f3c9a6; color: #8a3d06; }
+.po-del input {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 16px; margin: 0;
+  border: 2px solid currentColor; border-radius: 5px;
+  display: grid; place-content: center; cursor: pointer;
+}
+.po-del input::before {
+  content: ""; width: 8px; height: 8px; border-radius: 2px;
+  background: currentColor; transform: scale(0); transition: transform .15s ease;
+}
+.po-del input:checked::before { transform: scale(1); }
+.po-del input:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(102, 130, 178, .3); }
+.po-del:has(input:checked) { background: #fdeee2; border-color: #f3c9a6; color: #8a3d06; }
+.po-setup-table tr:has(.po-del input:checked) input[type="text"],
+.po-setup-table tr:has(.po-del input:checked) input[type="number"] {
+  text-decoration: line-through; color: var(--po-muted); background: var(--po-page);
+}
+.po-setup-table td > .po-badge { margin-top: 10px; }
+
+/* Django hata listeleri */
+.po-setup-table .errorlist,
+.po-setup-errors .errorlist,
+.po-upload .errorlist {
+  list-style: none; margin: 6px 0 0; padding: 0;
+  font-size: 13px; font-weight: 600; color: #a1261b;
+}
+
+/* CSV yükleme kutusu */
+.po-upload { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 0; }
+.po-drop {
+  position: relative;
+  align-self: stretch;
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px 20px;
+  border: 2px dashed #cdd6e6; border-radius: 18px;
+  background: var(--po-tint);
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.po-drop:hover, .po-drop.is-drag { border-color: var(--po-blue); background: #e4eaf5; }
+.po-drop:focus-within { box-shadow: 0 0 0 4px rgba(102, 130, 178, .25); }
+.po-drop input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.po-drop-icon {
+  flex: none; width: 46px; height: 46px; border-radius: 14px;
+  display: grid; place-items: center;
+  background: #fff; color: var(--po-navy-2);
+  box-shadow: 0 8px 18px rgba(27, 38, 70, .10);
+  transition: transform .2s ease;
+}
+.po-drop:hover .po-drop-icon { transform: translateY(-2px); }
+.po-drop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; color: var(--po-muted); }
+.po-drop-text strong { font-size: 15px; color: var(--po-navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-drop.has-file { border-style: solid; border-color: #b9c6a6; background: #eef2e6; }
+.po-drop.has-file .po-drop-icon { color: var(--po-olive); }
+.po-mono { font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .02em; }

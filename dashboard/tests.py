@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from courses.models import Course
 
 from .selectors import instructor_courses, student_po_profile
 
@@ -90,6 +91,12 @@ class InstructorCoursesTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "CSE 311")
         self.assertContains(response, "Kurulum eksik")
+
+    def test_course_card_links_to_setup_page(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:instructor_courses"))
+        course = Course.objects.get(code="CSE 311")
+        self.assertContains(response, reverse("courses:setup", args=[course.id]))
 
     def test_students_cannot_open_instructor_courses(self):
         self.client.force_login(User.objects.get(username="elif"))

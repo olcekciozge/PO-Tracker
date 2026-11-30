@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% load l10n static %}
 {% block title %}{{ course.code }} kurulumu{% endblock %}
 
+{% block back_link %}<a class="po-back po-fade" href="{% url 'dashboard:instructor_courses' %}">← Derslerim</a>{% endblock %}
 {% block eyebrow %}Ders kurulumu{% endblock %}
 {% block heading %}{{ course.code }}{% endblock %}
 {% block lead %}{{ course.title }} · {{ course.term }}{% endblock %}
@@ -8,45 +10,135 @@
 {% block hero_actions %}<a class="po-btn po-btn-white" href="{% url 'outcomes:setup' course.id %}">LO'lar ve ağırlıklar →</a>
   <a class="po-btn po-btn-white" href="{% url 'grades:entry' course.id %}">Not girişi →</a>{% endblock %}
 {% block content %}
-<section class="po-card">
-  <h2>Değerlendirmeler</h2>
-  <p class="po-card-sub">Ağırlık toplamı: {{ weight_total }} / 100</p>
-  <form method="post">
-    {% csrf_token %}
-    {{ formset.management_form }}
-    {{ formset.non_form_errors }}
-    <table class="po-table">
-      <thead>
-        <tr><th>Ad</th><th>Ağırlık (%)</th><th>Sil</th></tr>
-      </thead>
-      <tbody>
-        {% for form in formset %}
-          <tr>
-            <td>{{ form.id }}{{ form.name }}{{ form.name.errors }}{{ form.non_field_errors }}</td>
-            <td>{{ form.weight }}{{ form.weight.errors }}</td>
-            <td>{% if form.instance.pk %}{{ form.DELETE }}{% endif %}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <button type="submit" name="save_assessments" class="po-btn po-btn-navy">Kaydet</button>
-  </form>
-</section>
+<div class="po-stats">
+  <div class="po-stat">
+    <span>Öğrenci</span>
+    <strong>{{ enrollments|length }}</strong>
+  </div>
+  <div class="po-stat">
+    <span>Değerlendirme</span>
+    <strong>{{ formset.initial_form_count }}</strong>
+  </div>
+  <div class="po-stat {% if weight_total == 100 %}po-stat-olive{% else %}po-stat-warn{% endif %}">
+    <span>Ağırlık toplamı</span>
+    <strong>%{{ weight_total|floatformat:"-2" }}</strong>
+  </div>
+</div>
 
-<section class="po-card">
-  <h2>Öğrenciler ({{ enrollments|length }})</h2>
-  <p class="po-card-sub">İlk sütununda öğrenci numaraları olan bir CSV yükleyin. Excel'de "Farklı Kaydet → CSV" ile oluşturabilirsiniz.</p>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ class_list_form.file }}{{ class_list_form.file.errors }}
-    <button type="submit" name="upload_class_list" class="po-btn po-btn-white">Yükle</button>
-  </form>
-  <ul>
-    {% for enrollment in enrollments %}
-      <li>{{ enrollment.student.student_number }} · {{ enrollment.student.display_name }}</li>
-    {% empty %}
-      <li>Henüz kayıtlı öğrenci yok.</li>
-    {% endfor %}
-  </ul>
-</section>
+<div class="po-setup-grid">
+
+  <section class="po-card">
+    <div class="po-card-head">
+      <div>
+        <h2>Değerlendirmeler</h2>
+        <p class="po-card-sub">Her değerlendirmenin dersteki payı. Toplam %100 olmalı.</p>
+      </div>
+      {% if weight_total == 100 %}
+        <span class="po-badge po-badge-ok">Toplam %100</span>
+      {% else %}
+        <span class="po-badge po-badge-warn">Toplam %{{ weight_total|floatformat:"-2" }}</span>
+      {% endif %}
+    </div>
+    <progress class="po-meter {% if weight_total == 100 %}is-ok{% endif %}" value="{{ weight_total|unlocalize }}" max="100"
+              aria-label="Ağırlık toplamı">%{{ weight_total|floatformat:"-2" }}</progress>
+
+    <form method="post" class="po-setup-form">
+      {% csrf_token %}
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}<div class="po-setup-errors">{{ formset.non_form_errors }}</div>{% endif %}
+
+      <div class="po-table-wrap">
+        <table class="po-table po-setup-table">
+          <thead>
+            <tr>
+              <th scope="col">Değerlendirme</th>
+              <th scope="col" class="po-col-weight">Ağırlık</th>
+              <th scope="col" class="po-col-del"><span class="visually-hidden">Sil</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for form in formset %}
+              <tr class="{% if not form.instance.pk %}is-new{% endif %}">
+                <td>
+                  {{ form.id }}
+                  <label class="po-cell-field">
+                    <span class="visually-hidden">Değerlendirme adı</span>
+                    {{ form.name }}
+                  </label>
+                  {{ form.name.errors }}{{ form.non_field_errors }}
+                </td>
+                <td class="po-col-weight">
+                                    <label class="po-suffix">
+                    <span class="visually-hidden">Ağırlık (%)</span>
+                    {{ form.weight }}<span class="po-suffix-sign" aria-hidden="true">%</span>
+                  </label>
+                  {{ form.weight.errors }}
+                </td>
+                <td class="po-col-del">
+                  {% if form.instance.pk %}
+                    <label class="po-del">{{ form.DELETE }}<span>Sil</span></label>
+                  {% else %}
+                    <span class="po-badge po-badge-info">Yeni</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="po-form-actions">
+        <button type="submit" name="save_assessments" class="po-btn po-btn-navy">Değişiklikleri kaydet</button>
+        <span class="po-card-sub">Yeni satırı doldurup kaydedince bir değerlendirme daha eklenir.</span>
+      </div>
+    </form>
+  </section>
+
+  <section class="po-card">
+    <div class="po-card-head">
+      <div>
+        <h2>Öğrenciler</h2>
+        <p class="po-card-sub">Derse kayıtlı {{ enrollments|length }} öğrenci</p>
+      </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="po-upload">
+      {% csrf_token %}
+            <label class="po-drop" data-po-drop>
+        {{ class_list_form.file }}
+        <span class="po-drop-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+        </span>
+        <span class="po-drop-text">
+          <strong data-po-drop-name>CSV dosyası seçin</strong>
+          <span>İlk sütunda öğrenci numaraları · en fazla 1 MB</span>
+        </span>
+      </label>
+      {{ class_list_form.file.errors }}
+      <button type="submit" name="upload_class_list" class="po-btn po-btn-navy">Listeyi yükle</button>
+      <p class="po-card-sub">Excel'de "Farklı Kaydet → CSV" ile oluşturabilirsiniz. Sistemde olmayan numaraları ayrıca bildiririz.</p>
+    </form>
+
+    <div class="po-table-wrap">
+      <table class="po-table">
+        <thead>
+          <tr><th scope="col">Numara</th><th scope="col">Ad Soyad</th></tr>
+        </thead>
+        <tbody>
+          {% for enrollment in enrollments %}
+            <tr>
+              <td class="po-mono">{{ enrollment.student.student_number|default:"—" }}</td>
+              <td>{{ enrollment.student.display_name }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="2" class="po-card-sub">Henüz kayıtlı öğrenci yok.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/upload.js' %}"></script>{% endblock %}

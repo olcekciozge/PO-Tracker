@@ -23,15 +23,16 @@ PROGRAM_OUTCOMES = [
     "Mühendislik uygulamalarının sağlık, çevre, güvenlik ve hukuki etkileri",
 ]
 
-
-def demo_user(username, first_name, last_name, role):
+def demo_user(username, first_name, last_name, role, student_number=None):
     user, created = User.objects.get_or_create(
         username=username,
         defaults={"first_name": first_name, "last_name": last_name, "role": role},
     )
     if created:
         user.set_password(DEMO_PASSWORD)
-        user.save()
+    if student_number and not user.student_number:
+        user.student_number = student_number
+    user.save()
     return user
 
 
@@ -47,8 +48,8 @@ class Command(BaseCommand):
             )
 
         instructor = demo_user("demo.hoca", "Demo", "Hoca", User.Role.INSTRUCTOR)
-        elif_ = demo_user("elif", "Elif", "Yılmaz", User.Role.STUDENT)
-        can = demo_user("can", "Can", "Demir", User.Role.STUDENT)
+        elif_ = demo_user("elif", "Elif", "Yılmaz", User.Role.STUDENT, "2023001")
+        can = demo_user("can", "Can", "Demir", User.Role.STUDENT, "2023002")
 
         course, _ = Course.objects.get_or_create(
             code="CSE 311", term="Güz 2026",
