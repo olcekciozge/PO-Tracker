@@ -1,0 +1,16 @@
+<table class="po-table">
+  <thead>
+    <tr>
+      <th></th>
+      {% for label in form.column_labels %}<th>{{ label }}</th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for label, cells in form.table %}
+      <tr>
+        <th>{{ label }}</th>
+        {% for cell in cells %}<td>{{ cell }}{{ cell.errors }}</td>{% endfor %}
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>

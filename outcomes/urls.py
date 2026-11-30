@@ -1,3 +1,9 @@
+from django.urls import path
+
+from . import views
+
 app_name = "outcomes"
 
-urlpatterns = []
+urlpatterns = [
+    path("ogretim/ders/<int:course_id>/ciktilar/", views.course_outcomes, name="setup"),
+]

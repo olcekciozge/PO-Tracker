@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} çıktıları{% endblock %}
+
+{% block back_link %}<a class="po-back" href="{% url 'courses:setup' course.id %}">← Değerlendirmeler ve öğrenciler</a>{% endblock %}
+{% block eyebrow %}Ders kurulumu{% endblock %}
+{% block heading %}{{ course.code }}{% endblock %}
+{% block lead %}{{ course.title }} · {{ course.term }}{% endblock %}
+
+{% block content %}
+<section class="po-card">
+  <h2>Öğrenme çıktıları (LO)</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ lo_formset.management_form }}
+    {{ lo_formset.non_form_errors }}
+    <table class="po-table">
+      <thead>
+        <tr><th>Kod</th><th>Açıklama</th><th>Sil</th></tr>
+      </thead>
+      <tbody>
+        {% for form in lo_formset %}
+          <tr>
+            <td>{{ form.id }}{{ form.code }}{{ form.code.errors }}{{ form.non_field_errors }}</td>
+            <td>{{ form.description }}{{ form.description.errors }}</td>
+            <td>{% if form.instance.pk %}{{ form.DELETE }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <button type="submit" name="save_los" class="po-btn po-btn-navy">Kaydet</button>
+  </form>
+</section>
+
+<section class="po-card">
+  <h2>Değerlendirme → LO ağırlıkları</h2>
+  <p class="po-card-sub">0–100 arası. Boş hücre: bu değerlendirme o LO'yu ölçmüyor.</p>
+  {% if assessment_lo_form.rows and assessment_lo_form.columns %}
+    <form method="post">
+      {% csrf_token %}
+      {% include "courses/matrix_table.html" with form=assessment_lo_form %}
+      <button type="submit" name="save_assessment_lo" class="po-btn po-btn-navy">Kaydet</button>
+    </form>
+  {% else %}
+    <p>Önce en az bir değerlendirme ve bir LO ekleyin.</p>
+  {% endif %}
+</section>
+
+<section class="po-card">
+  <h2>LO → PO ağırlıkları</h2>
+  <p class="po-card-sub">1 (zayıf katkı) ile 5 (güçlü katkı) arası. Boş hücre: bu LO o PO'ya katkı vermiyor.</p>
+  {% if lo_po_form.rows and lo_po_form.columns %}
+    <form method="post">
+      {% csrf_token %}
+      {% include "courses/matrix_table.html" with form=lo_po_form %}
+      <button type="submit" name="save_lo_po" class="po-btn po-btn-navy">Kaydet</button>
+    </form>
+  {% else %}
+    <p>Önce en az bir LO ekleyin. Program çıktıları bölüm başkanı tarafından tanımlanır.</p>
+  {% endif %}
+</section>
+{% endblock %}
