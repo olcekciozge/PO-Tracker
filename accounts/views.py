@@ -12,6 +12,7 @@ from django.contrib.auth.views import (
 )
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -39,7 +40,11 @@ class AccountLoginView(LoginView):
     def post(self, request, *args, **kwargs):
         identifier = request.POST.get("username", "")
         if is_login_blocked(request, identifier):
-            response = self.render_to_response(self.get_context_data(form=self.get_form()))
+            # A bound AuthenticationForm would authenticate while the template
+            # renders its errors, even though this request is already blocked.
+            form = self.authentication_form(request=request)
+            messages.error(request, "Çok fazla giriş denemesi. Lütfen daha sonra tekrar deneyin.")
+            response = self.render_to_response(self.get_context_data(form=form))
             response.status_code = 429
             response["Retry-After"] = str(failure_window())
             return response
@@ -64,6 +69,7 @@ class AccountPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
     template_name = "accounts/password_change.html"
     success_url = reverse_lazy("accounts:password_change_done")
 
+    @transaction.atomic
     def form_valid(self, form):
         response = super().form_valid(form)
         log_event(
@@ -92,6 +98,15 @@ class AccountPasswordResetDoneView(PasswordResetDoneView):
 class AccountPasswordResetConfirmView(PasswordResetConfirmView):
     template_name = "accounts/password_reset_confirm.html"
     success_url = reverse_lazy("accounts:password_reset_complete")
+
+    @transaction.atomic
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        log_event(
+            actor=form.user, target=form.user, action=AuditLog.Action.PASSWORD_CHANGED,
+            metadata={"source": "password_reset"},
+        )
+        return response
 
 
 class AccountPasswordResetCompleteView(PasswordResetCompleteView):
