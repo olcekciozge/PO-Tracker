@@ -70,3 +70,10 @@ class AdminSecurityTests(TestCase):
         self.assertContains(response, 'Kendi yönetici erişiminizi kaldıramazsınız.')
         self.root.refresh_from_db()
         self.assertTrue(self.root.is_staff)
+
+    def test_non_admin_role_cannot_read_users_or_audit_in_django_admin(self):
+        self.manager.role = 'instructor'
+        self.manager.save(update_fields=['role'])
+        self.client.force_login(self.manager)
+        for name in ('admin:accounts_user_changelist', 'admin:accounts_auditlog_changelist'):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403)

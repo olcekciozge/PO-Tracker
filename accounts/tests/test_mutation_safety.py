@@ -1,8 +1,11 @@
 """Regression coverage for stale forms and service authorization boundaries."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from unittest.mock import patch
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.test import TestCase
+from django.db import close_old_connections, connections
+from django.test import TestCase, TransactionTestCase, skipUnlessDBFeature
 
 from accounts.forms import AccountUpdateForm
 from accounts.models import AuditLog, User
@@ -81,3 +84,32 @@ class MutationSafetyTests(TestCase):
                 update_account(actor=self.manager, target=self.student, form=form)
         self.student.refresh_from_db()
         self.assertEqual(self.student.first_name, '')
+
+
+class ConcurrentAdministratorTests(TransactionTestCase):
+    @skipUnlessDBFeature('has_select_for_update')
+    def test_two_administrators_cannot_deactivate_each_other_simultaneously(self):
+        first = User.objects.create_superuser('first-root')
+        second = User.objects.create_superuser('second-root')
+        ready = Barrier(2)
+
+        def deactivate(actor_id, target_id):
+            close_old_connections()
+            try:
+                actor = User.objects.get(pk=actor_id)
+                target = User.objects.get(pk=target_id)
+                ready.wait(timeout=10)
+                try:
+                    set_account_active(actor=actor, target=target, active=False)
+                    return 'changed'
+                except PermissionDenied:
+                    return 'denied'
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(deactivate, first.pk, second.pk),
+                       pool.submit(deactivate, second.pk, first.pk)]
+            results = [future.result(timeout=20) for future in futures]
+        self.assertCountEqual(results, ['changed', 'denied'])
+        self.assertEqual(User.objects.filter(is_superuser=True, is_active=True).count(), 1)
