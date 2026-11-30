@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} notları{% endblock %}
+
+{% block back_link %}<a class="po-back" href="{% url 'courses:setup' course.id %}">← Ders kurulumu</a>{% endblock %}
+{% block eyebrow %}Not girişi{% endblock %}
+{% block heading %}{{ course.code }}{% endblock %}
+{% block lead %}{{ course.title }} · {{ course.term }}{% endblock %}
+
+{% block content %}
+<section class="po-card">
+  <h2>Excel ile toplu giriş</h2>
+  <p class="po-card-sub">Şablonu indirin, Excel'de doldurun, CSV olarak kaydedip yükleyin. Boş hücreler mevcut notu değiştirmez. Dosyada tek bir hata bile varsa hiçbir not kaydedilmez.</p>
+  <a class="po-btn po-btn-white" href="{% url 'grades:template' course.id %}">Şablonu indir</a>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ file_form.file }}{{ file_form.file.errors }}
+    <button type="submit" name="upload_grades" class="po-btn po-btn-navy">Yükle</button>
+  </form>
+</section>
+
+<section class="po-card">
+  <h2>Notlar</h2>
+  <p class="po-card-sub">0–100 arası. Boş hücre: not girilmemiş, 0 sayılmaz.</p>
+  {% if grid.rows and grid.columns %}
+    <form method="post">
+      {% csrf_token %}
+      {% include "courses/matrix_table.html" with form=grid %}
+      <button type="submit" name="save_grades" class="po-btn po-btn-navy">Kaydet</button>
+    </form>
+  {% else %}
+    <p>Not girmek için derste en az bir değerlendirme ve kayıtlı öğrenci olmalı.</p>
+  {% endif %}
+</section>
+{% endblock %}
