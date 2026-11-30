@@ -17,12 +17,9 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
 
 from accounts.models import AuditLog, User
+from accounts.csv_schema import EXPECTED_COLUMNS, OPTIONAL_COLUMNS
 
 
-EXPECTED_COLUMNS = {"username", "role"}
-OPTIONAL_COLUMNS = {
-    "first_name", "last_name", "email", "student_number", "department_code",
-}
 ALLOWED_ROLES = {User.Role.STUDENT, User.Role.INSTRUCTOR, User.Role.HEAD}
 
 

@@ -27,6 +27,11 @@
   </form>
   <div class="list-actions">
     <a href="{% url 'accounts:user_export' %}?{{ request.GET.urlencode }}">Filtrelenmiş listeyi CSV indir</a>
+    {% if can_manage %}
+      · <a href="{% url 'accounts:user_import_template' %}">Hesap içe aktarım şablonunu indir</a>
+      <p class="help-text">Boş şablon öğrenci, eğitmen ve bölüm başkanı hesaplarını hazırlamak içindir.
+        Doldurulan dosyayı içe aktarım komutunu çalıştıran ekip üyesine iletin. Parola sütunu eklemeyin.</p>
+    {% endif %}
   </div>
   <div class="table-scroll">
     <table>

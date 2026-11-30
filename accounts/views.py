@@ -21,6 +21,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from .forms import (
     AccountCreateForm, AccountUpdateForm, AuditSearchForm, LoginForm, ProfileForm, UserSearchForm,
 )
+from .csv_schema import ACCOUNT_IMPORT_COLUMNS
 from .models import AuditLog, User
 from .permissions import (
     can_manage_target, can_view_roster, can_view_user, is_platform_admin,
@@ -275,6 +276,18 @@ def _safe_csv_cell(value):
     if text.lstrip().startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
         return "'" + text
     return text
+
+
+@login_required
+@require_http_methods(["GET"])
+def user_import_template(request):
+    """A blank import sheet: no example accounts, credentials or live data."""
+    _require_platform_manager(request)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="po_tracker_accounts_import_template.csv"'
+    response.write("\ufeff")
+    csv.writer(response).writerow(ACCOUNT_IMPORT_COLUMNS)
+    return response
 
 
 @login_required

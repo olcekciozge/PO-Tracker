@@ -146,3 +146,13 @@ sayfalama ve CSV ile birlikte çalışır. `audit_list` bağlamındaki `scoped_t
 seçili hesabı gösterir. Ayrıntı sayfasında `can_view_history` ve `recent_entries`
 kullanılır; tablo `accounts/audit_table.html` parçasıyla paylaşılır. Bölüm
 başkanı kendi bölümündeki bir hesabı görebilse de işlem geçmişini göremez.
+
+## İndirilebilir hesap içe aktarım şablonu
+
+Yöneticiler kullanıcı listesindeki bağlantıdan `accounts:user_import_template`
+(`/accounts/users/import-template/`) adresine ulaşır. GET isteği UTF-8 BOM içeren,
+yalnızca başlıklardan oluşan boş CSV döndürür. Örnek veya gerçek hesap satırları,
+parolalar ve yönetici bayrakları eklenmez. Sütun sözleşmesi `csv_schema.py`
+içinde içe aktarım komutuyla ortaktır. Şablonu doldurduktan sonra yukarıdaki
+`import_accounts --dry-run` ve `import_accounts` adımlarını kullanın. Liste
+CSV'si raporlama amaçlıdır; içe aktarım için bu ayrı boş şablonu kullanın.
