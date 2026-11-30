@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} kurulumu{% endblock %}
+
+{% block eyebrow %}Ders kurulumu{% endblock %}
+{% block heading %}{{ course.code }}{% endblock %}
+{% block lead %}{{ course.title }} · {{ course.term }}{% endblock %}
+
+{% block content %}
+<section class="po-card">
+  <h2>Değerlendirmeler</h2>
+  <p class="po-card-sub">Ağırlık toplamı: {{ weight_total }} / 100</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+    <table class="po-table">
+      <thead>
+        <tr><th>Ad</th><th>Ağırlık (%)</th><th>Sil</th></tr>
+      </thead>
+      <tbody>
+        {% for form in formset %}
+          <tr>
+            <td>{{ form.id }}{{ form.name }}{{ form.name.errors }}{{ form.non_field_errors }}</td>
+            <td>{{ form.weight }}{{ form.weight.errors }}</td>
+            <td>{% if form.instance.pk %}{{ form.DELETE }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <button type="submit" name="save_assessments" class="po-btn po-btn-navy">Kaydet</button>
+  </form>
+</section>
+
+<section class="po-card">
+  <h2>Öğrenciler ({{ enrollments|length }})</h2>
+  <p class="po-card-sub">İlk sütununda öğrenci numaraları olan bir CSV yükleyin. Excel'de "Farklı Kaydet → CSV" ile oluşturabilirsiniz.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ class_list_form.file }}{{ class_list_form.file.errors }}
+    <button type="submit" name="upload_class_list" class="po-btn po-btn-white">Yükle</button>
+  </form>
+  <ul>
+    {% for enrollment in enrollments %}
+      <li>{{ enrollment.student.student_number }} · {{ enrollment.student.display_name }}</li>
+    {% empty %}
+      <li>Henüz kayıtlı öğrenci yok.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
