@@ -1,13 +1,21 @@
 from django import forms
-from django.forms import inlineformset_factory
-
+from django.forms import inlineformset_factory, modelformset_factory
 from courses.models import Course
 
-from .models import LearningOutcome
+from .models import LearningOutcome, ProgramOutcome
+
 
 LearningOutcomeFormSet = inlineformset_factory(
     Course,
     LearningOutcome,
+    fields=("code", "description"),
+    widgets={"description": forms.TextInput()},
+    extra=1,
+    can_delete=True,
+)
+
+ProgramOutcomeFormSet = modelformset_factory(
+    ProgramOutcome,
     fields=("code", "description"),
     widgets={"description": forms.TextInput()},
     extra=1,

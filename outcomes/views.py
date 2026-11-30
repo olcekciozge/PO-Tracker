@@ -1,12 +1,19 @@
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.db.models import ProtectedError
 from django.shortcuts import redirect, render
 
+from accounts.permissions import has_role
 from courses.access import own_course_or_404
 from courses.matrix import MatrixForm, cell_values, save_cells
 
-from .forms import LearningOutcomeFormSet, assessment_lo_field, lo_po_field
+from .forms import LearningOutcomeFormSet, ProgramOutcomeFormSet, assessment_lo_field, lo_po_field
 from .models import LOPO, AssessmentLO, ProgramOutcome
+
+User = get_user_model()
 
 
 @login_required
@@ -54,3 +61,22 @@ def course_outcomes(request, course_id):
         "assessment_lo_form": assessment_lo_form,
         "lo_po_form": lo_po_form,
     })
+
+
+@login_required
+def program_outcomes(request):
+    if not has_role(request.user, User.Role.HEAD):
+        raise PermissionDenied
+
+    formset = ProgramOutcomeFormSet(request.POST or None, queryset=ProgramOutcome.objects.all())
+    if formset.is_bound and formset.is_valid():
+        try:
+            with transaction.atomic():
+                formset.save()
+        except ProtectedError:
+            messages.error(request, "Bir derste kullanılan program çıktısı silinemez.")
+        else:
+            messages.success(request, "Program çıktıları kaydedildi.")
+            return redirect("outcomes:po_list")
+
+    return render(request, "outcomes/program_outcomes.html", {"formset": formset})

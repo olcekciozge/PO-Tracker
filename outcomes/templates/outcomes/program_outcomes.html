@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Program çıktıları{% endblock %}
+
+{% block eyebrow %}Bölüm başkanı{% endblock %}
+{% block heading %}Program çıktıları{% endblock %}
+{% block lead %}Bölümün program çıktıları (PO). Eğitmenler derslerinin LO'larını bu listeye bağlar.{% endblock %}
+
+{% block content %}
+<section class="po-card">
+  <form method="post">
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+    <table class="po-table">
+      <thead>
+        <tr><th>Kod</th><th>Açıklama</th><th>Sil</th></tr>
+      </thead>
+      <tbody>
+        {% for form in formset %}
+          <tr>
+            <td>{{ form.id }}{{ form.code }}{{ form.code.errors }}{{ form.non_field_errors }}</td>
+            <td>{{ form.description }}{{ form.description.errors }}</td>
+            <td>{% if form.instance.pk %}{{ form.DELETE }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <button type="submit" class="po-btn po-btn-navy">Kaydet</button>
+  </form>
+</section>
+{% endblock %}
