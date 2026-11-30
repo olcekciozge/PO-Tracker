@@ -148,3 +148,43 @@ class ImportCommandTests(TestCase):
                        headers=["username", "role", "password"])
         with self.assertRaises(CommandError):
             call_command("import_accounts", str(self.path), stderr=io.StringIO())
+
+    def test_duplicate_headers_are_rejected_before_dictreader_loses_data(self):
+        self.path.write_text('username,role,role\nstudent002,admin,student\n', encoding='utf-8')
+        with self.assertRaisesMessage(CommandError, 'tekrar eden sütun'):
+            call_command('import_accounts', str(self.path), stderr=io.StringIO())
+        self.assertFalse(User.objects.exists())
+
+    def test_truncated_row_does_not_erase_existing_values(self):
+        user = User.objects.create_user('student002', email='keep@example.edu')
+        self.path.write_text('username,role,email\nstudent002,student\n', encoding='utf-8')
+        with self.assertRaisesMessage(CommandError, 'eksik alan'):
+            call_command('import_accounts', str(self.path), update_existing=True, stderr=io.StringIO())
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'keep@example.edu')
+
+    def test_omitted_optional_columns_are_preserved(self):
+        user = User.objects.create_user('student002', email='keep@example.edu', department_code='CSE')
+        self.write_csv([{'username': 'student002', 'role': 'instructor'}], headers=['username', 'role'])
+        call_command('import_accounts', str(self.path), update_existing=True, stdout=io.StringIO())
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'keep@example.edu')
+        self.assertEqual(user.department_code, 'CSE')
+        self.assertEqual(user.role, 'instructor')
+
+    def test_late_database_conflict_rolls_back_users_and_audit(self):
+        from unittest.mock import patch
+        from django.db import IntegrityError
+        self.write_csv([self.sample(), self.sample(username='student003', email='third@example.edu', student_number='S003')])
+        original_save = User.save
+
+        def conflicting_save(user, *args, **kwargs):
+            if user.username == 'student003':
+                raise IntegrityError('simulated concurrent unique conflict')
+            return original_save(user, *args, **kwargs)
+
+        with patch.object(User, 'save', conflicting_save):
+            with self.assertRaisesMessage(CommandError, 'hiçbir satır kaydedilmedi'):
+                call_command('import_accounts', str(self.path), stdout=io.StringIO())
+        self.assertFalse(User.objects.exists())
+        self.assertFalse(AuditLog.objects.exists())
