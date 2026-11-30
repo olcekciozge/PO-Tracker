@@ -90,3 +90,49 @@ class CourseOutcomesPageTests(TestCase):
 
         self.client.post(self.url, {cell: "2", "save_lo_po": "1"})
         self.assertEqual(LOPO.objects.get(lo=self.lo).weight, 2)
+
+
+class ProgramOutcomeListTests(TestCase):
+    def setUp(self):
+        self.head = User.objects.create_user(
+            username="baskan", password="test-pass-123", role=User.Role.HEAD, department_code="CSE"
+        )
+        self.po = ProgramOutcome.objects.create(code="PO1", description="Engineering knowledge")
+        self.url = reverse("outcomes:po_list")
+
+    def formset_data(self, **extra):
+        data = {
+            "form-TOTAL_FORMS": "2",
+            "form-INITIAL_FORMS": "1",
+            "form-0-id": str(self.po.id),
+            "form-0-code": "PO1",
+            "form-0-description": "Engineering knowledge",
+        }
+        data.update(extra)
+        return data
+
+    def test_instructor_gets_403(self):
+        teacher = User.objects.create_user(
+            username="hoca", password="test-pass-123", role=User.Role.INSTRUCTOR
+        )
+        self.client.force_login(teacher)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_head_adds_program_outcome(self):
+        self.client.force_login(self.head)
+        data = self.formset_data(**{"form-1-code": "PO2", "form-1-description": "Teamwork"})
+        response = self.client.post(self.url, data)
+        self.assertRedirects(response, self.url)
+        self.assertEqual(ProgramOutcome.objects.count(), 2)
+
+    def test_program_outcome_used_by_a_course_is_not_deleted(self):
+        teacher = User.objects.create_user(
+            username="hoca", password="test-pass-123", role=User.Role.INSTRUCTOR
+        )
+        course = Course.objects.create(code="CSE 311", title="Software", term="Fall 2026", instructor=teacher)
+        lo = LearningOutcome.objects.create(course=course, code="LO1", description="Design")
+        LOPO.objects.create(lo=lo, po=self.po, weight=2)
+        self.client.force_login(self.head)
+        response = self.client.post(self.url, self.formset_data(**{"form-0-DELETE": "on"}))
+        self.assertContains(response, "Bir derste kullanılan program çıktısı silinemez.")
+        self.assertTrue(ProgramOutcome.objects.filter(id=self.po.id).exists())
