@@ -6,4 +6,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("", include("dashboard.urls")),
+    path("", include("courses.urls")),
+    path("", include("outcomes.urls")),
+    path("", include("grades.urls")),
 ]
