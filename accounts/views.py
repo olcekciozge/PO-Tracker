@@ -18,7 +18,7 @@ from django.urls import reverse_lazy
 from django.views.decorators.http import require_http_methods, require_POST
 
 from .forms import (
-    AccountCreateForm, AccountUpdateForm, LoginForm, ProfileForm, UserSearchForm,
+    AccountCreateForm, AccountUpdateForm, AuditSearchForm, LoginForm, ProfileForm, UserSearchForm,
 )
 from .models import AuditLog, User
 from .permissions import (
@@ -27,7 +27,7 @@ from .permissions import (
 from .security import (
     clear_login_failures, failure_window, is_login_blocked, record_login_failure,
 )
-from .selectors import role_totals_for, search_users, visible_users_for
+from .selectors import audit_entries_for, role_totals_for, search_users, visible_users_for
 from .services import create_account, log_event, set_account_active, update_account, update_own_profile
 
 
@@ -144,8 +144,11 @@ def _filtered_roster(request):
     if search_form.is_valid():
         filters = search_form.cleaned_data
         queryset = search_users(
-            queryset, filters.get("q"), filters.get("role"), filters.get("status")
+            queryset, filters.get("q"), filters.get("role"), filters.get("status"),
+            filters.get("department"),
         )
+    else:
+        queryset = queryset.none()
     return queryset, search_form
 
 
@@ -243,7 +246,9 @@ def _safe_csv_cell(value):
 @require_http_methods(["GET"])
 def user_export_csv(request):
     _require_roster_viewer(request)
-    queryset, _ = _filtered_roster(request)
+    queryset, form = _filtered_roster(request)
+    if not form.is_valid():
+        return HttpResponseBadRequest("Filtreler geçerli değil. Kullanıcı listesindeki hataları düzeltin.")
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="po_tracker_users.csv"'
     response.write("\ufeff")  # UTF-8 BOM for Excel, preserves Turkish characters.
@@ -262,16 +267,46 @@ def user_export_csv(request):
 @login_required
 @require_http_methods(["GET"])
 def audit_list(request):
-    if not is_platform_admin(request.user):
-        raise PermissionDenied("Hesap işlem kayıtlarına erişemezsiniz.")
-    entries = AuditLog.objects.select_related("actor", "target")
-    action = request.GET.get("action", "")
-    if action in AuditLog.Action.values:
-        entries = entries.filter(action=action)
+    entries, search_form = _filtered_audit(request)
     paginator = Paginator(entries, 30)
     page = paginator.get_page(request.GET.get("page"))
     return render(request, "accounts/audit_list.html", {
         "page_obj": page,
+        "search_form": search_form,
+        "total_entries": paginator.count,
         "actions": AuditLog.Action.choices,
-        "selected_action": action,
+        "selected_action": request.GET.get("action", ""),
     })
+
+
+def _filtered_audit(request):
+    if not is_platform_admin(request.user):
+        raise PermissionDenied("Hesap işlem kayıtlarına erişemezsiniz.")
+    form = AuditSearchForm(request.GET)
+    entries = audit_entries_for(request.user, form.cleaned_data) if form.is_valid() else AuditLog.objects.none()
+    return entries, form
+
+
+@login_required
+@require_http_methods(["GET"])
+def audit_export_csv(request):
+    """Export the same filtered records without arbitrary JSON metadata."""
+    from django.utils import timezone
+
+    entries, form = _filtered_audit(request)
+    if not form.is_valid():
+        return HttpResponseBadRequest("Filtreler geçerli değil. İşlem kayıtlarındaki hataları düzeltin.")
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="po_tracker_audit.csv"'
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(["created_at", "action", "actor", "target", "changed_fields"])
+    for entry in entries.iterator():
+        fields = entry.metadata.get("fields", []) if isinstance(entry.metadata, dict) else []
+        writer.writerow([_safe_csv_cell(value) for value in (
+            timezone.localtime(entry.created_at).isoformat(), entry.action,
+            entry.actor.username if entry.actor else "",
+            entry.target.username if entry.target else "",
+            ", ".join(str(field) for field in fields) if isinstance(fields, list) else "",
+        )])
+    return response

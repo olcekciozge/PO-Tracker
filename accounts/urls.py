@@ -24,4 +24,5 @@ urlpatterns = [
     path("users/<int:pk>/edit/", views.user_edit, name="user_edit"),
     path("users/<int:pk>/status/", views.user_change_status, name="user_status"),
     path("audit/", views.audit_list, name="audit_list"),
+    path("audit/export/", views.audit_export_csv, name="audit_export"),
 ]

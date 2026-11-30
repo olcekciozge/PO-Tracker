@@ -1,9 +1,9 @@
 """Query-only helpers: keep all department scoping in one audited location."""
 
 from django.contrib.auth import get_user_model
-from django.db.models import Q
+from django.db.models import Count, Q
 
-from .models import User
+from .models import AuditLog, User
 from .permissions import can_view_roster, is_platform_admin
 
 
@@ -22,7 +22,7 @@ def visible_users_for(actor):
     return queryset.none()
 
 
-def search_users(queryset, term="", role="", status=""):
+def search_users(queryset, term="", role="", status="", department=""):
     term = (term or "").strip()[:100]
     if term:
         queryset = queryset.filter(
@@ -38,9 +38,31 @@ def search_users(queryset, term="", role="", status=""):
         queryset = queryset.filter(is_active=True)
     if status == "inactive":
         queryset = queryset.filter(is_active=False)
+    if department:
+        queryset = queryset.filter(department_code=department.strip().upper())
     return queryset
 
 
 def role_totals_for(actor):
     queryset = visible_users_for(actor)
-    return {role: queryset.filter(role=role).count() for role in User.Role.values}
+    counts = dict(queryset.order_by().values("role").annotate(total=Count("pk"))
+                  .values_list("role", "total"))
+    return {role: counts.get(role, 0) for role in User.Role.values}
+
+
+def audit_entries_for(actor, filters):
+    """Read-only audit search. Dates use the project's current time zone."""
+    entries = AuditLog.objects.select_related("actor", "target")
+    if not is_platform_admin(actor):
+        return entries.none()
+    if filters.get("action"):
+        entries = entries.filter(action=filters["action"])
+    if filters.get("actor"):
+        entries = entries.filter(actor__username__icontains=filters["actor"])
+    if filters.get("target"):
+        entries = entries.filter(target__username__icontains=filters["target"])
+    if filters.get("start_date"):
+        entries = entries.filter(created_at__date__gte=filters["start_date"])
+    if filters.get("end_date"):
+        entries = entries.filter(created_at__date__lte=filters["end_date"])
+    return entries

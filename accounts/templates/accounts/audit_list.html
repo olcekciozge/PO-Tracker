@@ -7,16 +7,25 @@
   <p class="muted">Parolalar, oturum anahtarları veya kişisel IP adresleri bu kayıtlara yazılmaz.</p>
 </div>
 <section class="panel">
-  <form class="filter-inline" method="get">
-    <label for="action">İşlem türü</label>
-    <select id="action" name="action">
-      <option value="">Tüm işlemler</option>
-      {% for value, label in actions %}
-        <option value="{{ value }}" {% if selected_action == value %}selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-    <button class="button button-primary" type="submit">Filtrele</button>
+  <p class="muted">{{ total_entries }} eşleşen kayıt</p>
+  <form class="filter-grid" method="get" aria-label="İşlem kaydı filtresi">
+    {% if search_form.non_field_errors %}
+      <div class="form-errors" role="alert">{{ search_form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in search_form %}
+      <div class="form-field">
+        {{ field.label_tag }}{{ field }}
+        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="filter-actions">
+      <button class="button button-primary" type="submit">Filtrele</button>
+      <a class="button button-secondary" href="{% url 'accounts:audit_list' %}">Temizle</a>
+    </div>
   </form>
+  <div class="list-actions">
+    <a href="{% url 'accounts:audit_export' %}{% querystring page=None %}">Filtrelenmiş kayıtları CSV indir</a>
+  </div>
   <div class="table-scroll">
     <table>
       <thead><tr><th scope="col">Tarih</th><th scope="col">İşlem</th><th scope="col">Yapan</th><th scope="col">İlgili hesap</th><th scope="col">Değişim</th></tr></thead>

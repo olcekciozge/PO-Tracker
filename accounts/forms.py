@@ -4,7 +4,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.core.exceptions import ValidationError
 
-from .models import User
+from .models import AuditLog, User
 from .permissions import can_assign_role
 
 
@@ -131,3 +131,31 @@ class UserSearchForm(forms.Form):
         choices=[("", "Tüm durumlar"), ("active", "Aktif"), ("inactive", "Pasif")],
         label="Durum",
     )
+    department = forms.CharField(required=False, max_length=30, label="Bölüm kodu")
+
+    def clean_department(self):
+        return self.cleaned_data["department"].strip().upper()
+
+
+class AuditSearchForm(forms.Form):
+    action = forms.ChoiceField(
+        required=False, choices=[("", "Tüm işlemler"), *AuditLog.Action.choices],
+        label="İşlem türü",
+    )
+    actor = forms.CharField(required=False, max_length=150, label="İşlemi yapan kullanıcı")
+    target = forms.CharField(required=False, max_length=150, label="İlgili kullanıcı")
+    start_date = forms.DateField(
+        required=False, label="Başlangıç tarihi", input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    end_date = forms.DateField(
+        required=False, label="Bitiş tarihi", input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get("start_date"), cleaned.get("end_date")
+        if start and end and start > end:
+            raise ValidationError("Başlangıç tarihi bitiş tarihinden sonra olamaz.")
+        return cleaned
