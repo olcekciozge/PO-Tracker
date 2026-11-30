@@ -27,10 +27,33 @@ def _require_manager(actor, target=None):
         raise PermissionDenied("Bu hesap üzerinde işlem yapamazsınız.")
 
 
+def _lock_manager_and_target(actor, target=None):
+    """Authorize database identities, not objects mutated by ModelForm.clean.
+
+    Always acquire account locks in primary-key order. This also serializes
+    simultaneous attempts by two administrators to disable one another.
+    Call only inside an atomic transaction.
+    """
+    _require_manager(actor)
+    ids = {actor.pk}
+    if target is not None:
+        ids.add(target.pk)
+    users = {
+        user.pk: user for user in User.objects.select_for_update()
+        .filter(pk__in=ids).order_by("pk")
+    }
+    current_actor = users.get(actor.pk)
+    current_target = users.get(target.pk) if target is not None else None
+    if current_actor is None or (target is not None and current_target is None):
+        raise PermissionDenied("Hesap artık mevcut değil.")
+    _require_manager(current_actor, current_target)
+    return current_actor, current_target
+
+
 @transaction.atomic
 def create_account(*, actor, form):
     """Create an account from a prevalidated form and audit its assigned role."""
-    _require_manager(actor)
+    actor, _ = _lock_manager_and_target(actor)
     if not form.is_valid():
         raise ValidationError("Hesap formu geçerli değil.")
     new_user = form.save(commit=False)
@@ -50,27 +73,29 @@ def create_account(*, actor, form):
 @transaction.atomic
 def update_account(*, actor, target, form):
     """Update allowlisted fields, not password / is_staff / is_superuser."""
-    _require_manager(actor, target)
+    actor, user = _lock_manager_and_target(actor, target)
+    if form.instance.pk != user.pk:
+        raise PermissionDenied("Form ile hedef hesap eşleşmiyor.")
     if not form.is_valid():
         raise ValidationError("Hesap formu geçerli değil.")
-    original = User.objects.select_for_update().get(pk=target.pk)
-    previous = {key: getattr(original, key) for key in MANAGED_FIELDS}
-    user = form.save(commit=False)
-    if not can_assign_role(actor, user.role):
+    previous = {key: getattr(user, key) for key in MANAGED_FIELDS}
+    role = form.cleaned_data["role"]
+    if not can_assign_role(actor, role):
         raise PermissionDenied("Seçilen rolü atama yetkiniz yok.")
-    if original.is_superuser and user.role != User.Role.ADMIN:
+    if user.is_superuser and role != User.Role.ADMIN:
         raise PermissionDenied("Süper kullanıcı rolü değiştirilemez.")
     # Staff is deliberately not a public form field. Only a superuser may
     # promote an account to platform administrator through this service.
-    user.is_staff = bool(user.role == User.Role.ADMIN and actor.is_superuser)
-    user.is_superuser = original.is_superuser
-    user.is_active = original.is_active
+    for key in MANAGED_FIELDS:
+        setattr(user, key, form.cleaned_data[key])
+    if previous["role"] != role:
+        user.is_staff = bool(role == User.Role.ADMIN and actor.is_superuser)
     user.full_clean()
-    user.save()
     changed = sorted(
         key for key in MANAGED_FIELDS if previous[key] != getattr(user, key)
     )
     if changed:
+        user.save(update_fields=[*MANAGED_FIELDS, "is_staff"])
         log_event(
             actor=actor, target=user, action=AuditLog.Action.USER_UPDATED,
             metadata={"fields": changed, "role": user.role},
@@ -81,9 +106,9 @@ def update_account(*, actor, target, form):
 @transaction.atomic
 def set_account_active(*, actor, target, active):
     """Disable login without deleting grades or violating self-protection."""
-    _require_manager(actor, target)
-    user = User.objects.select_for_update().get(pk=target.pk)
-    active = bool(active)
+    actor, user = _lock_manager_and_target(actor, target)
+    if not isinstance(active, bool):
+        raise ValidationError("Hesap durumu boolean olmalı.")
     if user.is_superuser and not active:
         remaining = User.objects.filter(is_superuser=True, is_active=True).exclude(pk=user.pk)
         if not remaining.exists():
@@ -107,12 +132,19 @@ def update_own_profile(*, actor, form):
         raise PermissionDenied("Başka kullanıcının profili değiştirilemez.")
     if not form.is_valid():
         raise ValidationError("Profil formu geçerli değil.")
-    user = form.save(commit=False)
+    user = User.objects.select_for_update().get(pk=actor.pk)
+    if not user.is_active:
+        raise PermissionDenied("Hesabınız artık aktif değil.")
+    fields = ("first_name", "last_name", "email")
+    previous = {key: getattr(user, key) for key in fields}
+    for key in fields:
+        setattr(user, key, form.cleaned_data[key])
     user.full_clean()
-    user.save(update_fields=["first_name", "last_name", "email"])
-    if form.changed_data:
+    changed = sorted(key for key in fields if previous[key] != getattr(user, key))
+    if changed:
+        user.save(update_fields=fields)
         log_event(
             actor=actor, target=actor, action=AuditLog.Action.PROFILE_UPDATED,
-            metadata={"fields": sorted(form.changed_data)},
+            metadata={"fields": changed},
         )
     return user

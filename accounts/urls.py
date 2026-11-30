@@ -19,9 +19,11 @@ urlpatterns = [
     path("password/reset/complete/", views.AccountPasswordResetCompleteView.as_view(), name="password_reset_complete"),
     path("users/", views.user_list, name="user_list"),
     path("users/export/", views.user_export_csv, name="user_export"),
+    path("users/import-template/", views.user_import_template, name="user_import_template"),
     path("users/new/", views.user_create, name="user_create"),
     path("users/<int:pk>/", views.user_detail, name="user_detail"),
     path("users/<int:pk>/edit/", views.user_edit, name="user_edit"),
     path("users/<int:pk>/status/", views.user_change_status, name="user_status"),
     path("audit/", views.audit_list, name="audit_list"),
+    path("audit/export/", views.audit_export_csv, name="audit_export"),
 ]

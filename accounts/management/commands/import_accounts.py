@@ -14,15 +14,12 @@ from pathlib import Path
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from accounts.models import AuditLog, User
+from accounts.csv_schema import EXPECTED_COLUMNS, OPTIONAL_COLUMNS
 
 
-EXPECTED_COLUMNS = {"username", "role"}
-OPTIONAL_COLUMNS = {
-    "first_name", "last_name", "email", "student_number", "department_code",
-}
 ALLOWED_ROLES = {User.Role.STUDENT, User.Role.INSTRUCTOR, User.Role.HEAD}
 
 
@@ -35,6 +32,7 @@ class Command(BaseCommand):
         parser.add_argument("--update-existing", action="store_true", help="Mevcut normal kullanıcıları güncelle")
         parser.add_argument("--delimiter", default=",", help="CSV ayıracı (varsayılan virgül)")
 
+    @transaction.atomic
     def handle(self, *args, **options):
         path = Path(options["csv_path"])
         if not path.is_file():
@@ -46,7 +44,10 @@ class Command(BaseCommand):
         try:
             with path.open("r", encoding="utf-8-sig", newline="") as handle:
                 reader = csv.DictReader(handle, delimiter=delimiter)
-                headers = set(reader.fieldnames or [])
+                fieldnames = reader.fieldnames or []
+                headers = set(fieldnames)
+                if len(headers) != len(fieldnames):
+                    raise CommandError("CSV başlığında tekrar eden sütun var.")
                 if not EXPECTED_COLUMNS.issubset(headers):
                     missing = ", ".join(sorted(EXPECTED_COLUMNS - headers))
                     raise CommandError(f"CSV zorunlu sütunları eksik: {missing}")
@@ -58,6 +59,8 @@ class Command(BaseCommand):
                 rows = list(reader)
                 if any(None in row for row in rows):
                     raise CommandError("CSV satırlarında başlıktan fazla alan var.")
+                if any(value is None for row in rows for value in row.values()):
+                    raise CommandError("CSV satırlarında eksik alan var; boş hücre için ayıraç kullanın.")
         except (UnicodeError, OSError, csv.Error) as exc:
             raise CommandError(f"CSV okunamadı: {exc}") from exc
 
@@ -82,7 +85,8 @@ class Command(BaseCommand):
                 errors.append(f"Satır {line_number}: geçersiz veya yasaklı rol {role!r}.")
                 continue
 
-            found = get_user_model().objects.filter(username__iexact=username).first()
+            # Lock existing accounts until validation, save and audit finish.
+            found = get_user_model().objects.select_for_update().filter(username__iexact=username).first()
             if found and not options["update_existing"]:
                 errors.append(f"Satır {line_number}: {username} zaten mevcut (güncelleme kapalı).")
                 continue
@@ -132,20 +136,21 @@ class Command(BaseCommand):
                 f"DRY RUN: {created} yeni, {updated} güncellenecek; veritabanına yazılmadı."
             ))
             return
-        with transaction.atomic():
-            for user, exists in prepared:
-                if exists:
-                    user.save(update_fields=[
-                        "first_name", "last_name", "email", "student_number", "department_code", "role",
-                    ])
-                else:
-                    user.save()
-                AuditLog.objects.create(
-                    actor=None,
-                    target=user,
-                    action=AuditLog.Action.USER_UPDATED if exists else AuditLog.Action.USER_CREATED,
-                    metadata={"source": "csv", "role": user.role},
-                )
+        try:
+            with transaction.atomic():
+                for user, exists in prepared:
+                    if exists:
+                        user.save(update_fields=["role", *sorted(headers & OPTIONAL_COLUMNS)])
+                    else:
+                        user.save()
+                    AuditLog.objects.create(
+                        actor=None,
+                        target=user,
+                        action=AuditLog.Action.USER_UPDATED if exists else AuditLog.Action.USER_CREATED,
+                        metadata={"source": "csv", "role": user.role},
+                    )
+        except IntegrityError as exc:
+            raise CommandError("Hesap verileri çakıştı; hiçbir satır kaydedilmedi. Dosyayı kontrol edip tekrar deneyin.") from exc
         self.stdout.write(self.style.SUCCESS(
             f"Tamamlandı: {created} yeni, {updated} güncellendi. Yeni hesapların parolası yoktur."
         ))
