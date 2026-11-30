@@ -7,8 +7,8 @@
 {% block heading %}{{ course.code }}{% endblock %}
 {% block lead %}{{ course.title }} · {{ course.term }}{% endblock %}
 
-{% block hero_actions %}<a class="po-btn po-btn-white" href="{% url 'outcomes:setup' course.id %}">LO'lar ve ağırlıklar →</a>{% endblock %}
-
+{% block hero_actions %}<a class="po-btn po-btn-white" href="{% url 'outcomes:setup' course.id %}">LO'lar ve ağırlıklar →</a>
+  <a class="po-btn po-btn-white" href="{% url 'grades:entry' course.id %}">Not girişi →</a>{% endblock %}
 {% block content %}
 <div class="po-stats">
   <div class="po-stat">
