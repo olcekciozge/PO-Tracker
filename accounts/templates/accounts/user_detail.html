@@ -50,4 +50,12 @@
   </aside>
   {% endif %}
 </div>
+{% if can_view_history %}
+<section class="panel">
+  <h2>Bu hesabın son işlemleri</h2>
+  <p>En son 5 kayıt gösterilir.</p>
+  {% include 'accounts/audit_table.html' with entries=recent_entries %}
+  <a href="{% url 'accounts:audit_list' %}?target_id={{ target.pk }}">Bu hesabın tüm işlem geçmişi</a>
+</section>
+{% endif %}
 {% endblock %}

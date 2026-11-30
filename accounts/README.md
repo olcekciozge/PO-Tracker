@@ -136,3 +136,13 @@ tarihi sıralaması seçilir. Liste ve CSV aynı sırayı kullanır. Eşit tarih
 kayıt numarası sıra belirler; sayfalar arasında rastgele yer değişimi olmaz.
 Sıralama mevcut bölüm/rol/arama kapsamını değiştirmez. Başka veritabanı alanları
 sıralama parametresi olarak kabul edilmez.
+
+## Kullanıcıya özel işlem geçmişi
+
+Hesap ayrıntısında yalnızca yöneticilere son 5 işlem gösterilir; tam geçmişe
+geçiş bağlantısı `target_id` kullanır. Bu gizli filtre kullanıcı adı değişse de
+aynı hesaba bağlı kalır; benzer isimli hesapları kapsamaz. Tarih/işlem filtreleri,
+sayfalama ve CSV ile birlikte çalışır. `audit_list` bağlamındaki `scoped_target`
+seçili hesabı gösterir. Ayrıntı sayfasında `can_view_history` ve `recent_entries`
+kullanılır; tablo `accounts/audit_table.html` parçasıyla paylaşılır. Bölüm
+başkanı kendi bölümündeki bir hesabı görebilse de işlem geçmişini göremez.

@@ -207,6 +207,8 @@ def user_detail(request, pk):
         "target": target,
         "can_manage": can_manage_target(request.user, target),
         "can_see_roster": can_view_roster(request.user),
+        "can_view_history": is_platform_admin(request.user),
+        "recent_entries": audit_entries_for(request.user, {"target_id": target.pk})[:5],
     })
 
 
@@ -301,12 +303,14 @@ def user_export_csv(request):
 @require_http_methods(["GET"])
 def audit_list(request):
     entries, search_form = _filtered_audit(request)
+    target_id = search_form.cleaned_data.get("target_id") if search_form.is_valid() else None
     paginator = Paginator(entries, 30)
     page = paginator.get_page(request.GET.get("page"))
     return render(request, "accounts/audit_list.html", {
         "page_obj": page,
         "search_form": search_form,
         "total_entries": paginator.count,
+        "scoped_target": User.objects.filter(pk=target_id).first() if target_id else None,
         "actions": AuditLog.Action.choices,
         "selected_action": request.GET.get("action", ""),
     })

@@ -143,6 +143,10 @@ class UserSearchForm(forms.Form):
 
 
 class AuditSearchForm(forms.Form):
+    target_id = forms.IntegerField(
+        required=False, min_value=1, max_value=9223372036854775807,
+        widget=forms.HiddenInput, label="Seçili hesap",
+    )
     action = forms.ChoiceField(
         required=False, choices=[("", "Tüm işlemler"), *AuditLog.Action.choices],
         label="İşlem türü",

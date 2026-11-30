@@ -64,6 +64,8 @@ def audit_entries_for(actor, filters):
     entries = AuditLog.objects.select_related("actor", "target")
     if not is_platform_admin(actor):
         return entries.none()
+    if filters.get("target_id"):
+        entries = entries.filter(target_id=filters["target_id"])
     if filters.get("action"):
         entries = entries.filter(action=filters["action"])
     if filters.get("actor"):
