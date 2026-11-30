@@ -1,3 +1,4 @@
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
@@ -64,6 +65,16 @@ class AssessmentLO(models.Model):
                 name="assessment_lo_weight_between_0_and_100",
             ),
         ]
+        
+    def clean(self):
+        super().clean()
+        try:
+            assessment_course_id = self.assessment.course_id
+            lo_course_id = self.lo.course_id
+        except ObjectDoesNotExist:
+            return
+        if assessment_course_id != lo_course_id:
+            raise ValidationError("Sınav ve öğrenme çıktısı aynı derse ait olmalı.")
 
     def __str__(self):
         return f"{self.assessment} -> {self.lo} ({self.weight}%)"
