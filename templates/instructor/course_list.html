@@ -70,7 +70,7 @@
         </ul>
 
         <div class="po-cc-actions">
-          <span class="po-btn po-btn-white is-disabled" aria-disabled="true">Ders kurulumu · yakında</span>
+          <a class="po-btn po-btn-white" href="{% url 'courses:setup' card.course.id %}">Ders kurulumu</a>
           <span class="po-btn po-btn-navy is-disabled" aria-disabled="true">Not girişi · yakında</span>
         </div>
 
