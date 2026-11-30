@@ -5,6 +5,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.core.exceptions import ValidationError
 
 from .models import AuditLog, User
+from .selectors import USER_SORT_OPTIONS
 from .permissions import can_assign_role
 
 
@@ -132,6 +133,10 @@ class UserSearchForm(forms.Form):
         label="Durum",
     )
     department = forms.CharField(required=False, max_length=30, label="Bölüm kodu")
+    sort = forms.ChoiceField(
+        required=False, label="Sıralama", initial="username",
+        choices=[(value, label) for value, (label, _) in USER_SORT_OPTIONS.items()],
+    )
 
     def clean_department(self):
         return self.cleaned_data["department"].strip().upper()

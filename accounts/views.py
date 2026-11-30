@@ -175,6 +175,7 @@ def _filtered_roster(request):
         queryset = search_users(
             queryset, filters.get("q"), filters.get("role"), filters.get("status"),
             filters.get("department"),
+            filters.get("sort"),
         )
     else:
         queryset = queryset.none()

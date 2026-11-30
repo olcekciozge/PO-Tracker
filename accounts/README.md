@@ -128,3 +128,11 @@ ayarları gerekir. Giriş denemesi sınırlayıcısı varsayılan yerel cache'i 
 hesap yönetimini tamamlar; diğer uygulamaların nesne bazlı erişim kurallarının
 sahibi ilgili uygulamadır. Değişiklikler gerçek sprint geçmişi veya velocity
 verisi üretmez.
+
+## Kullanıcı listesi sıralaması
+
+`sort=username|name|newest|oldest` ile kullanıcı adı, ad soyad veya oluşturulma
+tarihi sıralaması seçilir. Liste ve CSV aynı sırayı kullanır. Eşit tarihlerde
+kayıt numarası sıra belirler; sayfalar arasında rastgele yer değişimi olmaz.
+Sıralama mevcut bölüm/rol/arama kapsamını değiştirmez. Başka veritabanı alanları
+sıralama parametresi olarak kabul edilmez.

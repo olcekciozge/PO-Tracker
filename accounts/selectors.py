@@ -7,6 +7,14 @@ from .models import AuditLog, User
 from .permissions import can_view_roster, is_platform_admin
 
 
+USER_SORT_OPTIONS = {
+    "username": ("Kullanıcı adı", ("username", "pk")),
+    "name": ("Ad soyad", ("first_name", "last_name", "username", "pk")),
+    "newest": ("En yeni hesaplar", ("-date_joined", "-pk")),
+    "oldest": ("En eski hesaplar", ("date_joined", "pk")),
+}
+
+
 def visible_users_for(actor):
     """Return the only users this actor may list; never return all by default."""
     user_model = get_user_model()
@@ -22,7 +30,7 @@ def visible_users_for(actor):
     return queryset.none()
 
 
-def search_users(queryset, term="", role="", status="", department=""):
+def search_users(queryset, term="", role="", status="", department="", sort=""):
     term = (term or "").strip()[:100]
     if term:
         queryset = queryset.filter(
@@ -40,7 +48,8 @@ def search_users(queryset, term="", role="", status="", department=""):
         queryset = queryset.filter(is_active=False)
     if department:
         queryset = queryset.filter(department_code=department.strip().upper())
-    return queryset
+    ordering = USER_SORT_OPTIONS.get(sort, USER_SORT_OPTIONS["username"])[1]
+    return queryset.order_by(*ordering)
 
 
 def role_totals_for(actor):
