@@ -3,7 +3,10 @@
 {% block content %}
 <div class="heading-actions">
   <div class="page-heading">
-    <p class="eyebrow"><a href="{% url 'accounts:user_list' %}">← Kullanıcılar</a></p>
+    <p class="eyebrow">
+      {% if can_see_roster %}<a href="{% url 'accounts:user_list' %}">← Kullanıcılar</a>
+      {% else %}<a href="{% url 'accounts:profile' %}">← Profilim</a>{% endif %}
+    </p>
     <h1>{{ target.display_name }}</h1>
     <p class="muted">@{{ target.username }} · {{ target.get_role_display }}</p>
   </div>
@@ -39,7 +42,11 @@
         <button type="submit" class="button button-primary">Hesabı aktifleştir</button>
       {% endif %}
     </form>
-    <p class="help-text">Kullanıcının parolasını Django yönetim panelinde sıfırlayabilirsiniz.</p>
+    {% if request.user.is_superuser %}
+      <p class="help-text">Kullanıcının parolasını Django yönetim panelinde sıfırlayabilirsiniz.</p>
+    {% else %}
+      <p class="help-text">Parola sıfırlama için kullanıcı giriş ekranındaki “Parolamı unuttum” bağlantısını kullanabilir. İlk parolası henüz belirlenmemiş hesaplar için süper kullanıcıya başvurun.</p>
+    {% endif %}
   </aside>
   {% endif %}
 </div>

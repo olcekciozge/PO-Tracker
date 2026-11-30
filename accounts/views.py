@@ -10,9 +10,9 @@ from django.contrib.auth.views import (
     PasswordResetCompleteView, PasswordResetConfirmView, PasswordResetDoneView,
     PasswordResetView,
 )
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -135,9 +135,10 @@ def profile(request):
     if request.method == "POST":
         form = ProfileForm(request.POST, instance=request.user)
         if form.is_valid():
-            update_own_profile(actor=request.user, form=form)
-            messages.success(request, "Profiliniz güncellendi.")
-            return redirect("accounts:profile")
+            saved = _save_account_form(form, update_own_profile, actor=request.user)
+            if saved is not None:
+                messages.success(request, "Profiliniz güncellendi.")
+                return redirect("accounts:profile")
     else:
         form = ProfileForm(instance=request.user)
     return render(request, "accounts/profile.html", {"form": form})
@@ -151,6 +152,19 @@ def _require_roster_viewer(request):
 def _require_platform_manager(request, target=None):
     if not can_manage_target(request.user, target):
         raise PermissionDenied("Kullanıcı yönetimi için yetkiniz bulunmuyor.")
+
+
+def _save_account_form(form, operation, **kwargs):
+    """Return validation/concurrent uniqueness conflicts to the bound form."""
+    try:
+        return operation(form=form, **kwargs)
+    except ValidationError as error:
+        errors = getattr(error, "message_dict", {"__all__": error.messages})
+        for field, messages_list in errors.items():
+            form.add_error(field if field in form.fields else None, messages_list)
+    except IntegrityError:
+        form.add_error(None, "Hesap bilgileri başka bir kayıtla çakıştı. Bilgileri kontrol edip tekrar deneyin.")
+    return None
 
 
 def _filtered_roster(request):
@@ -191,6 +205,7 @@ def user_detail(request, pk):
     return render(request, "accounts/user_detail.html", {
         "target": target,
         "can_manage": can_manage_target(request.user, target),
+        "can_see_roster": can_view_roster(request.user),
     })
 
 
@@ -201,9 +216,10 @@ def user_create(request):
     if request.method == "POST":
         form = AccountCreateForm(request.POST, actor=request.user)
         if form.is_valid():
-            target = create_account(actor=request.user, form=form)
-            messages.success(request, f"{target.username} hesabı oluşturuldu.")
-            return redirect("accounts:user_detail", pk=target.pk)
+            target = _save_account_form(form, create_account, actor=request.user)
+            if target is not None:
+                messages.success(request, f"{target.username} hesabı oluşturuldu.")
+                return redirect("accounts:user_detail", pk=target.pk)
     else:
         form = AccountCreateForm(actor=request.user)
     return render(request, "accounts/user_form.html", {
@@ -222,9 +238,10 @@ def user_edit(request, pk):
     if request.method == "POST":
         form = AccountUpdateForm(request.POST, instance=target, actor=request.user)
         if form.is_valid():
-            target = update_account(actor=request.user, target=target, form=form)
-            messages.success(request, "Kullanıcı bilgileri güncellendi.")
-            return redirect("accounts:user_detail", pk=target.pk)
+            saved = _save_account_form(form, update_account, actor=request.user, target=target)
+            if saved is not None:
+                messages.success(request, "Kullanıcı bilgileri güncellendi.")
+                return redirect("accounts:user_detail", pk=saved.pk)
     else:
         form = AccountUpdateForm(instance=target, actor=request.user)
     return render(request, "accounts/user_form.html", {
