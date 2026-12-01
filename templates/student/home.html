@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Ana sayfa{% endblock %}
+
+{% block eyebrow %}Öğrenci{% if request.user.student_number %} · {{ request.user.student_number }}{% endif %}{% endblock %}
+{% block heading %}Merhaba, {{ request.user.first_name|default:request.user.display_name }}{% endblock %}
+{% block lead %}{% if terms %}{{ terms|last }} dönemi · {% endif %}Bugün neye bakmak istersin?{% endblock %}
+
+{% block content %}
+<div class="po-hub po-stagger">
+  <a class="po-hub-card" href="{% url 'dashboard:student_profile' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>
+    </span>
+    <h2>PO Profilim</h2>
+    <p>11 program çıktısındaki skorların ve her skorun hangi dersten geldiği.</p>
+    <span class="po-hub-fact">{{ with_data_count }} / {{ po_total }} PO'da verin var</span>
+    <span class="po-hub-go">Profili aç <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="#">{# 3. adımda Notlarım sayfasına bağlanacak #}
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M9 13h6"></path><path d="M9 17h4"></path></svg>
+    </span>
+    <h2>Notlarım</h2>
+    <p>Ders ders notların, derse katkıları ve öğrenme çıktısı skorların.</p>
+    <span class="po-hub-fact">{{ course_count }} ders · {{ graded }} not girildi</span>
+    <span class="po-hub-go">Notları gör <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="{% url 'accounts:profile' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-7 8-7s8 3 8 7"></path></svg>
+    </span>
+    <h2>Hesabım</h2>
+    <p>Ad, soyad ve e-posta bilgilerini güncelle, parolanı değiştir.</p>
+    <span class="po-hub-fact">{{ request.user.username }}</span>
+    <span class="po-hub-go">Ayarlara git <span aria-hidden="true">→</span></span>
+  </a>
+</div>
+{% endblock %}

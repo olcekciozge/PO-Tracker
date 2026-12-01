@@ -21,7 +21,7 @@ class LandingPageTests(TestCase):
         user = User.objects.create_user(username="ogrenci", password="test-pass-123")
         self.client.force_login(user)
         response = self.client.get(reverse("dashboard:landing"))
-        self.assertRedirects(response, reverse("dashboard:student_profile"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("dashboard:student_home"), fetch_redirect_response=False)
 
     def test_signed_in_instructor_is_sent_to_courses(self):
         user = User.objects.create_user(username="hoca", password="test-pass-123", role=User.Role.INSTRUCTOR)
@@ -184,3 +184,28 @@ class ProgramOutcomeOrderTests(TestCase):
         response = self.client.get(reverse("dashboard:program_outcomes"))
         page_codes = [outcome.code for outcome in response.context["outcomes"]]
         self.assertEqual(page_codes, ["PO1", "PO2", "PO10", "PO11"])
+
+
+
+class StudentHomeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def test_student_sees_welcome_cards(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:student_home"))
+        self.assertContains(response, "Merhaba, Elif")
+        self.assertContains(response, reverse("dashboard:student_profile"))
+        self.assertContains(response, reverse("accounts:profile"))
+        self.assertEqual(response.context["with_data_count"], 2)
+
+    def test_logo_leads_student_to_welcome_page(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:landing"))
+        self.assertRedirects(response, reverse("dashboard:student_home"))
+
+    def test_instructor_cannot_open_student_welcome(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:student_home"))
+        self.assertEqual(response.status_code, 403)

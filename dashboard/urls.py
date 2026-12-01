@@ -18,6 +18,7 @@ urlpatterns = [
     path("hakkinda/", views.about, name="about"),
 
     # Giriş gerektiren sayfalar
+    path("ogrenci/", views.student_home, name="student_home"),
     path("ogrenci/profil/", views.student_profile, name="student_profile"),
     path("ogretim/derslerim/", views.instructor_course_list, name="instructor_courses"),
 ]

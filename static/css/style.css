@@ -1284,3 +1284,105 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 .po-chart-tip-code { font-family: Anton, Impact, sans-serif; font-size: 22px; line-height: 1.1; color: var(--po-orange); }
 .po-chart-tip-text { font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--po-navy); }
 .po-chart-col:focus-visible { outline: none; background: var(--po-tint); box-shadow: 0 0 0 3px rgba(102, 130, 178, .35); }
+
+
+/* =========================================================
+   Öğrenci karşılama sayfası: üç büyük kart
+   ========================================================= */
+.po-hub {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+@media (max-width: 900px) {
+  .po-hub { grid-template-columns: 1fr; }
+}
+.po-hub.po-stagger > * { animation-fill-mode: backwards; }  /* animasyon bitince hover çalışsın */
+.po-hub-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 300px;
+  padding: 32px 28px 28px;
+  border-radius: 28px;
+  background: #fff;
+  border: 1px solid var(--po-line);
+  box-shadow: var(--po-shadow);
+  color: var(--po-navy);
+  text-decoration: none;
+  overflow: hidden;
+  transition: background-color .35s ease, border-color .35s ease, color .35s ease,
+              transform .35s var(--po-ease), box-shadow .35s ease;
+}
+/* Köşede büyük, soluk daire: üzerine gelince büyür */
+.po-hub-card::before {
+  content: "";
+  position: absolute;
+  right: -60px;
+  top: -60px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: var(--po-tint);
+  transition: transform .5s var(--po-ease), background-color .35s ease;
+}
+.po-hub-card > * { position: relative; }
+.po-hub-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--po-navy);
+  color: #fff;
+  transition: background-color .35s ease, transform .35s var(--po-ease);
+}
+.po-hub-icon svg { width: 26px; height: 26px; }
+.po-hub-card h2 {
+  margin: 12px 0 0;
+  font-family: Anton, Impact, sans-serif;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: inherit;
+}
+.po-hub-card p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--po-muted); transition: color .35s ease; }
+.po-hub-fact {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--po-tint);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--po-navy-2);
+  transition: background-color .35s ease, color .35s ease;
+}
+.po-hub-go {
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--po-orange);
+}
+.po-hub-go span { display: inline-block; transition: transform .3s var(--po-ease); }
+
+.po-hub-card:hover,
+.po-hub-card:focus-visible {
+  background: var(--po-navy);
+  border-color: var(--po-navy);
+  color: #fff;
+  transform: translateY(-6px);
+  box-shadow: 0 30px 60px rgba(27, 38, 70, .25);
+  outline: none;
+}
+.po-hub-card:hover::before,
+.po-hub-card:focus-visible::before { transform: scale(1.6); background: rgba(255, 255, 255, .06); }
+.po-hub-card:hover .po-hub-icon,
+.po-hub-card:focus-visible .po-hub-icon { background: var(--po-orange); transform: rotate(-6deg) scale(1.05); }
+.po-hub-card:hover p,
+.po-hub-card:focus-visible p { color: rgba(255, 255, 255, .72); }
+.po-hub-card:hover .po-hub-fact,
+.po-hub-card:focus-visible .po-hub-fact { background: rgba(255, 255, 255, .12); color: #fff; }
+.po-hub-card:hover .po-hub-go span,
+.po-hub-card:focus-visible .po-hub-go span { transform: translateX(6px); }
