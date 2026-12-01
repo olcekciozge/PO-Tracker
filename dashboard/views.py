@@ -1,11 +1,55 @@
+from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.contrib.auth.views import LoginView
+from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied
 from django.db.models import Count
+from django.http import Http404
 from django.shortcuts import redirect, render
 
+from accounts.views import AccountLoginView
 from outcomes.models import ProgramOutcome
 
+from .forms import RoleLoginForm
 from .selectors import instructor_courses, student_po_profile
+
+User = get_user_model()
+
+# Adres parçası: (rol, sayfa başlığı, hata mesajındaki çoğul ad)
+LOGIN_ROLES = {
+    "ogrenci": (User.Role.STUDENT, "Öğrenci girişi", "öğrenciler"),
+    "ogretim": (User.Role.INSTRUCTOR, "Öğretim elemanı girişi", "öğretim elemanları"),
+    "bolum": (User.Role.HEAD, "Bölüm başkanı girişi", "bölüm başkanları"),
+    "yonetici": (User.Role.ADMIN, "Yönetici girişi", "yöneticiler"),
+}
+
+
+class RoleLoginView(AccountLoginView):
+    """Her rolün kendi giriş adresi var (/giris/ogrenci/ ...). Kullanıcı yalnızca kendi rolünün sayfasından girer."""
+
+    next_page = "dashboard:landing"
+
+    def dispatch(self, request, *args, **kwargs):
+        if kwargs.get("role") not in LOGIN_ROLES:
+            raise Http404
+        self.role, self.title, self.plural = LOGIN_ROLES[kwargs["role"]]
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_class(self):
+        return type("RoleLoginForm", (RoleLoginForm,), {"expected_role": self.role, "role_label": self.plural})
+
+    def form_invalid(self, form):
+        if form.has_error(NON_FIELD_ERRORS, "wrong_role"):
+            # Parola doğru ama rol yanlış: "parola hatalı" demeden doğru sekmeye yönlendir.
+            messages.error(self.request, form.non_field_errors()[0])
+            return LoginView.form_invalid(self, form)
+        return super().form_invalid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["login_role"] = self.kwargs["role"]
+        context["login_title"] = self.title
+        return context
 
 
 def landing(request):
@@ -31,9 +75,10 @@ def roles(request):
 
 
 def program_outcomes(request):
+    # Count ile gruplanan sorguda modelin sıralaması uygulanmaz, o yüzden açıkça sıralıyoruz.
     outcomes = ProgramOutcome.objects.annotate(
         course_count=Count("lo_links__lo__course", distinct=True)
-    )
+    ).order_by(*ProgramOutcome._meta.ordering)
     return render(request, "public/program_outcomes.html", {"outcomes": outcomes})
 
 
