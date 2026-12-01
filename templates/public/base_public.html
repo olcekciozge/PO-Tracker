@@ -16,7 +16,7 @@
     {% if request.user.is_authenticated %}
       <a class="po-btn po-btn-orange" href="{% url 'dashboard:landing' %}">Panelime git →</a>
     {% else %}
-      <a class="po-btn po-btn-orange" href="{% url 'accounts:login' %}">Giriş yap →</a>
+      <a class="po-btn po-btn-orange" href="{% url 'dashboard:login' %}">Giriş yap →</a>
     {% endif %}
   </section>
 

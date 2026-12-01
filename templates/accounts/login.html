@@ -1,17 +1,18 @@
 {% extends "accounts/auth_base.html" %}
 {% block title %}Giriş{% endblock %}
 
-{% block auth_title %}Giriş yap{% endblock %}
+{% block auth_title %}{{ login_title|default:"Giriş yap" }}{% endblock %}
 {% block auth_lead %}Acıbadem Üniversitesi · Bilgisayar Mühendisliği{% endblock %}
 
 {% block auth_body %}
+  {% include "partials/login_tabs.html" %}
   {% if form.non_field_errors and not messages %}
     <div class="po-alert po-alert-danger" role="alert">
       {% for error in form.non_field_errors %}{{ error }}{% endfor %}
     </div>
   {% endif %}
 
-  <form class="po-auth-form" method="post" action="{% url 'accounts:login' %}" novalidate>
+    <form class="po-auth-form" method="post" novalidate>
     {% csrf_token %}
 
     <div class="po-field">
