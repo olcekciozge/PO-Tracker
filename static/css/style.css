@@ -1013,9 +1013,12 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
   border-radius: 50%;
   background: var(--po-orange);
 }
-.po-role-accent { background: var(--po-navy); border-color: var(--po-navy); color: #fff; }
-.po-role-accent .po-card-sub { color: rgba(255, 255, 255, .7); }
-.po-role-accent .po-role-icon { background: var(--po-orange); color: #fff; }
+.po-role-card { transition: background-color .3s ease, border-color .3s ease, color .3s ease, transform .3s var(--po-ease), box-shadow .3s ease; }
+.po-role-card .po-card-sub, .po-role-card .po-role-icon { transition: background-color .3s ease, color .3s ease; }
+.po-role-card:hover { background: var(--po-navy); border-color: var(--po-navy); color: #fff; transform: translateY(-4px); box-shadow: 0 24px 48px rgba(27, 38, 70, .22); }
+.po-role-card:hover h2 { color: #fff; }
+.po-role-card:hover .po-card-sub { color: rgba(255, 255, 255, .7); }
+.po-role-card:hover .po-role-icon { background: var(--po-orange); color: #fff; }
 
 /* --- Program çıktısı kartları --- */
 .po-outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
@@ -1196,3 +1199,31 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 .po-drop.has-file { border-style: solid; border-color: #b9c6a6; background: #eef2e6; }
 .po-drop.has-file .po-drop-icon { color: var(--po-olive); }
 .po-mono { font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .02em; }
+
+
+/* =========================================================
+   Giriş: rol sekmeleri
+   ========================================================= */
+.po-role-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .25);
+}
+.po-role-tab {
+  padding: 9px 4px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  color: rgba(255, 255, 255, .78);
+  text-decoration: none;
+  transition: background-color .25s ease, color .25s ease, box-shadow .25s ease;
+}
+.po-role-tab:hover { color: #fff; background: rgba(255, 255, 255, .14); }
+.po-role-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(229, 106, 14, .6); }
+.po-role-tab.is-active { background: #fff; color: var(--po-navy); box-shadow: 0 6px 16px rgba(8, 12, 28, .25); }
