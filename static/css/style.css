@@ -849,6 +849,7 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 .po-id strong { display: block; font-size: 17px; }
 .po-id span { font-size: 13px; font-weight: 600; color: var(--po-muted); }
 .po-avatar-lg { width: 56px; height: 56px; font-size: 20px; }
+.po-id .po-avatar { color: #fff; font-weight: 800; }
 .po-details {
   margin: 0;
   padding: 16px 0;
