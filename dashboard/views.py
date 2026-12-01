@@ -11,7 +11,7 @@ from accounts.views import AccountLoginView
 from outcomes.models import ProgramOutcome
 
 from .forms import RoleLoginForm
-from .selectors import instructor_courses, student_po_profile
+from .selectors import instructor_courses, student_grades, student_po_profile
 
 User = get_user_model()
 
@@ -139,7 +139,12 @@ def student_profile(request):
         "formula": formula,
         "with_data_count": len(with_data),
     })
-
+@login_required
+def student_grades_page(request):
+    """Öğrencinin ders ders notları, derse katkıları ve LO skorları."""
+    if not request.user.is_student:
+        raise PermissionDenied
+    return render(request, "student/grades.html", {"courses": student_grades(request.user)})
 
 # ---------------------------------------------------------------
 # Öğretim elemanı

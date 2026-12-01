@@ -1387,3 +1387,64 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 .po-hub-card:focus-visible .po-hub-fact { background: rgba(255, 255, 255, .12); color: #fff; }
 .po-hub-card:hover .po-hub-go span,
 .po-hub-card:focus-visible .po-hub-go span { transform: translateX(6px); }
+
+
+/* =========================================================
+   Öğrenci: Notlarım
+   ========================================================= */
+.po-grade-card { scroll-margin-top: 110px; }
+.po-grade-average {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: #eef2e6;
+}
+.po-grade-average span { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--po-olive); }
+.po-grade-average strong { font-family: Anton, Impact, sans-serif; font-size: 30px; font-weight: 400; line-height: 1.1; color: var(--po-navy); }
+.po-grade-average.is-empty { background: var(--po-tint); }
+.po-grade-average.is-empty span { color: var(--po-muted); }
+.po-grade-progress { display: flex; flex-direction: column; gap: 6px; }
+.po-grade-progress span { font-size: 12px; color: var(--po-muted); }
+.po-grade-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 960px) {
+  .po-grade-grid { grid-template-columns: 1fr; }
+}
+.po-grade-title { margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--po-muted); }
+.po-muted { color: var(--po-muted); }
+
+/* LO kartları */
+.po-lo-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.po-lo-item { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--po-line); background: #fff; }
+.po-lo-item p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--po-muted); }
+.po-lo-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.po-lo-code { font-size: 13px; font-weight: 800; letter-spacing: .04em; color: var(--po-navy-2); }
+.po-lo-score { font-size: 20px; font-weight: 800; color: var(--po-navy); }
+.po-lo-item.is-empty .po-lo-score { color: var(--po-muted); }
+.po-lo-bar { --hv: 0; height: 6px; border-radius: 999px; background: var(--po-tint); overflow: hidden; }
+.po-lo-bar span {
+  display: block;
+  height: 100%;
+  width: calc(var(--hv) * 1%);
+  border-radius: inherit;
+  background: var(--po-blue);
+  transform-origin: left;
+  animation: po-grow-x 1s var(--po-ease) .6s both;
+}
+.po-lo-pos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--po-muted); }
+.po-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fdeee2;
+  color: #8a3d06;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color .2s ease;
+}
+.po-chip:hover { background: #f9d9bf; }
+
+@media print {
+  .po-grade-card { page-break-inside: avoid; box-shadow: none !important; }
+}
