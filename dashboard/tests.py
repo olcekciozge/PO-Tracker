@@ -67,6 +67,12 @@ class StudentProfileTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("accounts:login"), response.url)
 
+    def test_chart_shows_po_descriptions(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:student_profile"))
+        self.assertContains(response, "data-po-chart")
+        self.assertContains(response, "data-po-desc=")
+
 
 class InstructorCoursesTests(TestCase):
     @classmethod

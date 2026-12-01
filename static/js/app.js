@@ -47,3 +47,45 @@
   window.addEventListener("resize", update);
   update();
 })();
+
+// PO grafiği: çubuğun üzerine gelince (ya da klavyeyle seçince) üstünde PO'nun açıklaması balon olarak çıkar.
+(function () {
+  var charts = document.querySelectorAll("[data-po-chart]");
+  if (!charts.length) return;
+
+  var tip = document.createElement("div");
+  tip.className = "po-chart-tip";
+  tip.setAttribute("role", "tooltip");
+  tip.innerHTML = '<span class="po-chart-tip-code"></span><span class="po-chart-tip-text"></span>';
+  document.body.appendChild(tip);
+  var tipCode = tip.querySelector(".po-chart-tip-code");
+  var tipText = tip.querySelector(".po-chart-tip-text");
+
+    function show(col) {
+    tipCode.textContent = col.getAttribute("data-po-code");
+    tipText.textContent = col.getAttribute("data-po-desc");
+    var label = col.querySelector(".po-chart-label") || col;
+    var rect = label.getBoundingClientRect();
+    tip.classList.add("is-visible");
+    var left = rect.left + rect.width / 2 - tip.offsetWidth / 2;
+    left = Math.max(12, Math.min(left, window.innerWidth - tip.offsetWidth - 12));
+    // Altta yer varsa etiketin altında, yoksa çubuğun üstünde aç
+    var below = rect.bottom + 12 + tip.offsetHeight < window.innerHeight;
+    var top = below ? rect.bottom + 12 : col.getBoundingClientRect().top - tip.offsetHeight - 12;
+    tip.classList.toggle("is-above", !below);
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+    tip.style.setProperty("--arrow", (rect.left + rect.width / 2 - left) + "px");
+  }
+  function hide() { tip.classList.remove("is-visible"); }
+
+  charts.forEach(function (chart) {
+    chart.querySelectorAll("[data-po-code]").forEach(function (col) {
+      col.addEventListener("mouseenter", function () { show(col); });
+      col.addEventListener("focus", function () { show(col); });
+      col.addEventListener("mouseleave", hide);
+      col.addEventListener("blur", hide);
+    });
+  });
+  window.addEventListener("scroll", hide, { passive: true });
+})();

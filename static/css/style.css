@@ -1227,3 +1227,60 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 .po-role-tab:hover { color: #fff; background: rgba(255, 255, 255, .14); }
 .po-role-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(229, 106, 14, .6); }
 .po-role-tab.is-active { background: #fff; color: var(--po-navy); box-shadow: 0 6px 16px rgba(8, 12, 28, .25); }
+
+
+/* =========================================================
+   PO grafiği: üzerine gelince açıklama balonu
+   ========================================================= */
+.po-chart-tip {
+  --arrow: 50%;
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--po-line);
+  color: var(--po-navy);
+  box-shadow: 0 16px 36px rgba(27, 38, 70, .16);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.po-chart-tip.is-visible { opacity: 1; transform: translateY(0); }
+/* Ok: varsayılan balonun üstünde (balon altta açılır) */
+.po-chart-tip::before {
+  content: "";
+  position: absolute;
+  left: var(--arrow);
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: #fff;
+  border-left: 1px solid var(--po-line);
+  border-top: 1px solid var(--po-line);
+  border-radius: 2px 0 0 0;
+  transform: rotate(45deg);
+}
+/* Altta yer yoksa balon yukarı açılır, ok alta geçer */
+.po-chart-tip.is-above { transform: translateY(6px); }
+.po-chart-tip.is-above.is-visible { transform: translateY(0); }
+.po-chart-tip.is-above::before {
+  top: auto;
+  bottom: -7px;
+  border: 0;
+  border-right: 1px solid var(--po-line);
+  border-bottom: 1px solid var(--po-line);
+  border-radius: 0 0 2px 0;
+}
+.po-chart-tip-code { font-family: Anton, Impact, sans-serif; font-size: 22px; line-height: 1.1; color: var(--po-orange); }
+.po-chart-tip-text { font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--po-navy); }
+.po-chart-col:focus-visible { outline: none; background: var(--po-tint); box-shadow: 0 0 0 3px rgba(102, 130, 178, .35); }

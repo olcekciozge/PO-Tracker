@@ -54,21 +54,10 @@
         <span><i class="po-key po-key-empty"></i>Henüz katkı yok</span>
       </div>
     </div>
-    <p class="po-card-sub">Ayrıntısını görmek için bir çubuğa tıklayın.</p>
+    <p class="po-card-sub">Bir çubuğun üzerine gelince o PO'nun ne olduğu görünür; ayrıntısı için tıklayın.</p>
 
     <div class="po-table-wrap">
-      <div class="po-chart">
-        {% for p in pos %}
-          <a class="po-chart-col{% if p.selected %} is-selected{% endif %}{% if p.score is None %} is-empty{% endif %}"
-             href="?{% if term %}term={{ term|urlencode }}&amp;{% endif %}po={{ p.po.code|urlencode }}#detay"
-             aria-label="{{ p.po.code }}: {% if p.score is None %}veri yok{% else %}{{ p.score|floatformat:1 }}{% endif %}"
-                          data-hv="{{ p.height }}">
-            <span class="po-chart-value">{% if p.score is None %}—{% else %}{{ p.score|floatformat:1 }}{% endif %}</span>
-            <span class="po-chart-bar"></span>
-            <span class="po-chart-label">{{ p.po.code }}</span>
-          </a>
-        {% endfor %}
-      </div>
+          {% include "partials/po_chart.html" %}
     </div>
   </section>
 
@@ -76,7 +65,7 @@
     <section class="po-card po-fade" id="detay" style="--delay: .7s">
       {% if selected %}
         <h2>{{ selected.po.code }} nereden geliyor?</h2>
-        <p class="po-card-sub">{{ selected.po.description|truncatechars:110 }}</p>
+        <p class="po-card-sub">{{ selected.po.description }}</p>
 
         {% if selected.breakdown %}
           <div class="po-table-wrap">
