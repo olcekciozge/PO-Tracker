@@ -1,61 +1,115 @@
 {% extends "base.html" %}
 {% block title %}{{ course.code }} çıktıları{% endblock %}
 
-{% block back_link %}<a class="po-back" href="{% url 'courses:setup' course.id %}">← Değerlendirmeler ve öğrenciler</a>{% endblock %}
-{% block eyebrow %}Ders kurulumu{% endblock %}
+{% block back_link %}<a class="po-back po-fade" href="{% url 'courses:setup' course.id %}">← Değerlendirmeler ve öğrenciler</a>{% endblock %}
+{% block eyebrow %}Ders kurulumu · LO ve ağırlıklar{% endblock %}
 {% block heading %}{{ course.code }}{% endblock %}
 {% block lead %}{{ course.title }} · {{ course.term }}{% endblock %}
+{% block hero_actions %}<a class="po-btn po-btn-white" href="{% url 'grades:entry' course.id %}">Not girişi →</a>{% endblock %}
 
 {% block content %}
-<section class="po-card">
-  <h2>Öğrenme çıktıları (LO)</h2>
-  <form method="post">
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>Öğrenme çıktıları (LO)</h2>
+      <p class="po-card-sub">Bu dersin öğrenme çıktıları. Kodu kısa tutun, örn. LO1.</p>
+    </div>
+    <span class="po-badge po-badge-info">{{ lo_formset.initial_form_count }} LO</span>
+  </div>
+
+  <form method="post" class="po-setup-form">
     {% csrf_token %}
     {{ lo_formset.management_form }}
-    {{ lo_formset.non_form_errors }}
-    <table class="po-table">
-      <thead>
-        <tr><th>Kod</th><th>Açıklama</th><th>Sil</th></tr>
-      </thead>
-      <tbody>
-        {% for form in lo_formset %}
+    {% if lo_formset.non_form_errors %}<div class="po-setup-errors">{{ lo_formset.non_form_errors }}</div>{% endif %}
+
+    <div class="po-table-wrap">
+      <table class="po-table po-setup-table" data-placeholders="LO5|Yeni öğrenme çıktısının açıklaması">
+        <thead>
           <tr>
-            <td>{{ form.id }}{{ form.code }}{{ form.code.errors }}{{ form.non_field_errors }}</td>
-            <td>{{ form.description }}{{ form.description.errors }}</td>
-            <td>{% if form.instance.pk %}{{ form.DELETE }}{% endif %}</td>
+            <th scope="col" class="po-col-code">Kod</th>
+            <th scope="col">Açıklama</th>
+            <th scope="col" class="po-col-del"><span class="visually-hidden">Sil</span></th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <button type="submit" name="save_los" class="po-btn po-btn-navy">Kaydet</button>
+        </thead>
+        <tbody>
+          {% for form in lo_formset %}
+            <tr class="{% if not form.instance.pk %}is-new{% endif %}">
+              <td class="po-col-code">
+                {{ form.id }}
+                <label class="po-cell-field">
+                  <span class="visually-hidden">LO kodu</span>
+                  {{ form.code }}
+                </label>
+                {{ form.code.errors }}{{ form.non_field_errors }}
+              </td>
+              <td>
+                <label class="po-cell-field">
+                  <span class="visually-hidden">Açıklama</span>
+                  {{ form.description }}
+                </label>
+                {{ form.description.errors }}
+              </td>
+              <td class="po-col-del">
+                {% if form.instance.pk %}
+                  <label class="po-del">{{ form.DELETE }}<span>Sil</span></label>
+                {% else %}
+                  <span class="po-badge po-badge-info">Yeni</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="po-form-actions">
+      <button type="submit" name="save_los" class="po-btn po-btn-navy">LO'ları kaydet</button>
+      <span class="po-card-sub">Yeni satırı doldurup kaydedince bir LO daha eklenir.</span>
+    </div>
   </form>
 </section>
 
-<section class="po-card">
-  <h2>Değerlendirme → LO ağırlıkları</h2>
-  <p class="po-card-sub">0–100 arası. Boş hücre: bu değerlendirme o LO'yu ölçmüyor.</p>
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>Değerlendirme → LO ağırlıkları</h2>
+      <p class="po-card-sub">Her değerlendirmenin bir LO'ya yüzde kaç katkı verdiği. Boş hücre: bu değerlendirme o LO'yu ölçmüyor.</p>
+    </div>
+    <span class="po-badge po-badge-info">0–100 %</span>
+  </div>
   {% if assessment_lo_form.rows and assessment_lo_form.columns %}
-    <form method="post">
+    <form method="post" class="po-setup-form">
       {% csrf_token %}
-      {% include "courses/matrix_table.html" with form=assessment_lo_form %}
-      <button type="submit" name="save_assessment_lo" class="po-btn po-btn-navy">Kaydet</button>
+      {% include "courses/matrix_table.html" with form=assessment_lo_form unit="%" %}
+      <div class="po-form-actions">
+        <button type="submit" name="save_assessment_lo" class="po-btn po-btn-navy">Ağırlıkları kaydet</button>
+        <span class="po-card-sub">LO kodunun üzerine gelince açıklaması görünür.</span>
+      </div>
     </form>
   {% else %}
-    <p>Önce en az bir değerlendirme ve bir LO ekleyin.</p>
+    <p class="po-empty-note">Önce en az bir değerlendirme ve bir LO ekleyin.</p>
   {% endif %}
 </section>
 
-<section class="po-card">
-  <h2>LO → PO ağırlıkları</h2>
-  <p class="po-card-sub">1 (zayıf katkı) ile 5 (güçlü katkı) arası. Boş hücre: bu LO o PO'ya katkı vermiyor.</p>
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>LO → PO ağırlıkları</h2>
+      <p class="po-card-sub">1 zayıf, 5 güçlü katkı. Boş hücre: bu LO o program çıktısına katkı vermiyor.</p>
+    </div>
+    <span class="po-badge po-badge-info">1–5</span>
+  </div>
   {% if lo_po_form.rows and lo_po_form.columns %}
-    <form method="post">
+    <form method="post" class="po-setup-form">
       {% csrf_token %}
       {% include "courses/matrix_table.html" with form=lo_po_form %}
-      <button type="submit" name="save_lo_po" class="po-btn po-btn-navy">Kaydet</button>
+      <div class="po-form-actions">
+        <button type="submit" name="save_lo_po" class="po-btn po-btn-navy">Ağırlıkları kaydet</button>
+        <span class="po-card-sub">PO kodunun üzerine gelince açıklaması görünür.</span>
+      </div>
     </form>
   {% else %}
-    <p>Önce en az bir LO ekleyin. Program çıktıları bölüm başkanı tarafından tanımlanır.</p>
+    <p class="po-empty-note">Önce en az bir LO ekleyin. Program çıktılarını bölüm başkanı tanımlar.</p>
   {% endif %}
 </section>
 {% endblock %}

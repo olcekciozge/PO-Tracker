@@ -1445,6 +1445,210 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 }
 .po-chip:hover { background: #f9d9bf; }
 
+
+/* =========================================================
+   Yazdır / PDF görünümü (PO Profilim ve Notlarım)
+   ========================================================= */
+.po-print-head,
+.po-print-only { display: none; }
+
 @media print {
-  .po-grade-card { page-break-inside: avoid; box-shadow: none !important; }
+  @page { size: A4; margin: 14mm 12mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body, .po-body { background: #fff !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+  .po-screen-only { display: none !important; }
+
+  /* Ekrandaki büyük başlık yerine sade bir rapor başlığı */
+  .po-hero { display: none !important; }
+  .po-main { max-width: none; margin: 0; padding: 0; gap: 12px; }
+  .po-print-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+    border-bottom: 2px solid var(--po-orange);
+  }
+  .po-print-brand { font-family: Anton, Impact, sans-serif; font-size: 22px; color: var(--po-navy); }
+  .po-print-brand span { margin: 0 3px; color: var(--po-orange); }
+  .po-print-title { flex: 1; }
+  .po-print-title strong { display: block; font-size: 18px; color: var(--po-navy); }
+  .po-print-title span { font-size: 12px; color: var(--po-muted); }
+  .po-print-meta { font-size: 11px; line-height: 1.5; text-align: right; color: var(--po-muted); }
+  .po-print-only { display: block; }
+
+  /* Kartlar: gölgesiz, ince çerçeveli, mürekkep dostu */
+  .po-card, .po-stat {
+    background: #fff !important;
+    border: 1px solid #d9dde6 !important;
+    border-radius: 12px;
+    box-shadow: none !important;
+    padding: 14px 16px;
+  }
+  .po-stats { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .po-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .po-table-wrap { overflow: visible; }
+  .po-btn, .po-chart-tip { display: none !important; }
+
+  /* Sayfa bölünmeleri: kart bölünebilir, satırlar ve LO kutuları bölünmez */
+  .po-card, .po-grade-card { break-inside: auto; page-break-inside: auto; }
+  .po-card-head, .po-stat, .po-table tr, .po-lo-item, .po-chart,
+  .po-grid > .po-card { break-inside: avoid; page-break-inside: avoid; }
+  .po-grade-card + .po-grade-card { break-before: page; page-break-before: always; }
+
+  /* Notlarım: tablo ve LO'lar yan yana */
+  .po-grade-grid { grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  .po-lo-item { padding: 8px 10px; gap: 4px; }
+  .po-chip { border: 1px solid #f3c9a6; }
+
+  .po-print-table th, .po-print-table td { padding: 6px 8px; font-size: 11px; }
 }
+
+
+/* =========================================================
+   Ağırlık ve not tabloları (matris)
+   ========================================================= */
+.po-col-code { width: 150px; }
+.po-matrix { width: auto; min-width: 100%; border-collapse: separate; border-spacing: 0; }
+.po-matrix th,
+.po-matrix td { padding: 8px 6px; text-align: center; vertical-align: middle; white-space: nowrap; }
+.po-matrix thead th { font-size: 12px; font-weight: 800; letter-spacing: .06em; color: var(--po-navy-2); }
+.po-matrix thead th[data-po-code] { cursor: help; text-decoration: underline dotted; text-underline-offset: 4px; }
+.po-matrix thead th[data-po-code]:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--po-blue); }
+/* Satır adı sütunu yatay kaydırmada sabit kalır */
+.po-matrix th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 140px;
+  padding-right: 16px;
+  text-align: left;
+  background: #fff;
+}
+.po-matrix thead th:first-child { z-index: 2; background: var(--po-tint); }
+.po-matrix tbody th { font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--po-navy); border-bottom: 1px solid var(--po-line); }
+.po-matrix tbody tr:hover th,
+.po-matrix tbody tr:hover td { background: #fafbfd; }
+
+.po-matrix-cell { position: relative; display: inline-block; margin: 0; }
+.po-matrix input {
+  box-sizing: border-box;
+  width: 64px !important;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--po-line);
+  border-radius: 10px;
+  background: var(--po-page);
+  color: var(--po-navy);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  -moz-appearance: textfield;
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.po-matrix input::-webkit-inner-spin-button,
+.po-matrix input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.po-matrix input::placeholder { color: #b5bac5; font-weight: 600; }
+.po-matrix input:not(:placeholder-shown) { background: #e7eefb; border-color: #c4d3ee; }
+.po-matrix input:hover { border-color: #b9c6dd; }
+.po-matrix input:focus { outline: none; background: #fff; border-color: var(--po-blue); box-shadow: 0 0 0 4px rgba(102, 130, 178, .2); }
+.po-matrix-cell.has-unit input { width: 78px !important; padding-right: 22px; }
+.po-matrix-unit {
+  position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+  font-size: 12px; font-weight: 700; color: var(--po-muted); pointer-events: none;
+}
+.po-matrix-cell.has-error input { background: #fdf0ee; border-color: #e3a39b; }
+.po-matrix .errorlist {
+  list-style: none; margin: 4px 0 0; padding: 0; max-width: 96px;
+  white-space: normal; font-size: 11px; font-weight: 600; color: #a1261b;
+}
+
+/* =========================================================
+   Not girişi: Excel ile toplu giriş adımları
+   ========================================================= */
+.po-howto {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 960px) {
+  .po-howto { grid-template-columns: 1fr; }
+}
+.po-howto li {
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--po-tint);
+  border: 1px solid var(--po-line);
+}
+.po-howto-num {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--po-navy);
+  color: #fff;
+  font-weight: 800;
+}
+.po-howto li > div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; flex: 1; }
+.po-howto strong { font-size: 15px; color: var(--po-navy); }
+.po-howto li > div > span { font-size: 13px; line-height: 1.5; color: var(--po-muted); }
+.po-howto .po-upload { align-self: stretch; }
+.po-howto .po-drop { background: #fff; padding: 14px 16px; }
+.po-ulink-dark { font-size: 13px; font-weight: 800; color: var(--po-navy-2); text-decoration: none; white-space: nowrap; }
+.po-ulink-dark:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* =========================================================
+   Öğretim elemanı: Program Çıktıları kartları
+   ========================================================= */
+.po-po-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+.po-po-grid.po-stagger > * { animation-fill-mode: backwards; }  /* animasyon bitince hover çalışsın */
+.po-po-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid var(--po-line);
+  box-shadow: var(--po-shadow);
+  transition: transform .3s var(--po-ease), box-shadow .3s ease;
+}
+.po-po-card:hover { transform: translateY(-3px); box-shadow: 0 24px 48px rgba(27, 38, 70, .12); }
+.po-po-card.is-empty { background: var(--po-page); box-shadow: none; }
+.po-po-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.po-po-code { font-family: Anton, Impact, sans-serif; font-size: 34px; line-height: 1; color: var(--po-orange); }
+.po-po-card.is-empty .po-po-code { color: #b5bac5; }
+.po-po-avg { display: flex; flex-direction: column; align-items: flex-end; padding: 6px 12px; border-radius: 12px; background: #eef2e6; }
+.po-po-avg small { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--po-olive); }
+.po-po-avg strong { font-size: 20px; color: var(--po-navy); }
+.po-po-card > p { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--po-navy); }
+.po-po-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 12px 0 0;
+  list-style: none;
+  border-top: 1px dashed var(--po-line);
+}
+.po-po-links li { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: var(--po-navy-2); }
+.po-po-links [data-po-code] { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+.po-po-links [data-po-code]:focus-visible { outline: none; border-radius: 4px; box-shadow: 0 0 0 2px var(--po-blue); }
+.po-pips { display: inline-flex; gap: 4px; }
+.po-pips i { width: 10px; height: 10px; border-radius: 50%; background: var(--po-line); }
+.po-pips i.is-on { background: var(--po-blue); }
+.po-po-card > .po-po-none { margin: 0; font-size: 13px; font-weight: 500; color: var(--po-muted); }

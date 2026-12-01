@@ -172,3 +172,41 @@ def student_grades(student):
             "los": lo_rows,
         })
     return rows
+
+
+
+def instructor_po_coverage(instructor):
+    """Her PO için: öğretim elemanının hangi ders ve LO'larla katkı verdiği ve öğrencilerinin o PO'daki ortalaması.
+
+    Ortalama yalnızca bu öğretim elemanının derslerindeki notlardan hesaplanır.
+    """
+    courses = list(Course.objects.filter(instructor=instructor))
+    links = list(LOPO.objects.filter(lo__course__in=courses).select_related("lo", "lo__course"))
+
+    contributions = {}
+    for link in AssessmentLO.objects.filter(lo__course__in=courses):
+        contributions.setdefault(link.lo_id, {})[link.assessment_id] = float(link.weight)
+    grades_by_student = {}
+    for grade in Grade.objects.filter(assessment__course__in=courses):
+        grades_by_student.setdefault(grade.student_id, {})[grade.assessment_id] = float(grade.score)
+    lo_scores_by_student = [
+        {lo_id: lo_score(parts, grades) for lo_id, parts in contributions.items()}
+        for grades in grades_by_student.values()
+    ]
+
+    rows = []
+    for po in ProgramOutcome.objects.all():
+        po_links = sorted(
+            (link for link in links if link.po_id == po.id),
+            key=lambda link: (link.lo.course.code, len(link.lo.code), link.lo.code),
+        )
+        weights = {link.lo_id: link.weight for link in po_links}
+        scores = [po_score(weights, lo_scores) for lo_scores in lo_scores_by_student] if weights else []
+        scores = [score for score in scores if score is not None]
+        rows.append({
+            "po": po,
+            "links": po_links,
+            "average": sum(scores) / len(scores) if scores else None,
+            "student_count": len(scores),
+        })
+    return rows

@@ -11,7 +11,7 @@ from accounts.views import AccountLoginView
 from outcomes.models import ProgramOutcome
 
 from .forms import RoleLoginForm
-from .selectors import instructor_courses, student_grades, student_po_profile
+from .selectors import instructor_courses, instructor_po_coverage, student_grades, student_po_profile
 
 User = get_user_model()
 
@@ -60,7 +60,7 @@ def landing(request):
         if request.user.is_student:
             return redirect("dashboard:student_home")
         if request.user.is_instructor:
-            return redirect("dashboard:instructor_courses")
+            return redirect("dashboard:instructor_home")
         return redirect("accounts:home")
     return render(request, "dashboard/landing.html")
 
@@ -152,6 +152,24 @@ def student_grades_page(request):
 # Öğretim elemanı
 # ---------------------------------------------------------------
 @login_required
+def instructor_home(request):
+    """Öğretim elemanının giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    if not request.user.is_instructor:
+        raise PermissionDenied
+
+    cards = instructor_courses(request.user)
+    covered_pos = (
+        ProgramOutcome.objects.filter(lo_links__lo__course__instructor=request.user).distinct().count()
+    )
+    return render(request, "instructor/home.html", {
+        "course_count": len(cards),
+        "student_total": sum(card["course"].student_count for card in cards),
+        "setup_missing": sum(1 for card in cards if not card["setup_ok"]),
+        "covered_pos": covered_pos,
+        "po_total": ProgramOutcome.objects.count(),
+    })
+
+@login_required
 def instructor_course_list(request):
     if not request.user.is_instructor:
         raise PermissionDenied
@@ -161,4 +179,19 @@ def instructor_course_list(request):
         "cards": cards,
         "student_total": sum(card["course"].student_count for card in cards),
         "incomplete_count": sum(1 for card in cards if not card["setup_ok"]),
+    })
+
+@login_required
+def instructor_outcomes(request):
+    """Öğretim elemanı: derslerinin hangi program çıktılarına hangi LO'larla katkı verdiği."""
+    if not request.user.is_instructor:
+        raise PermissionDenied
+
+    rows = instructor_po_coverage(request.user)
+    covered = sum(1 for row in rows if row["links"])
+    return render(request, "instructor/outcomes.html", {
+        "rows": rows,
+        "covered": covered,
+        "uncovered": len(rows) - covered,
+        "link_total": sum(len(row["links"]) for row in rows),
     })

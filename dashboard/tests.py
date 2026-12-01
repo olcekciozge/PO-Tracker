@@ -27,7 +27,7 @@ class LandingPageTests(TestCase):
         user = User.objects.create_user(username="hoca", password="test-pass-123", role=User.Role.INSTRUCTOR)
         self.client.force_login(user)
         response = self.client.get(reverse("dashboard:landing"))
-        self.assertRedirects(response, reverse("dashboard:instructor_courses"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("dashboard:instructor_home"), fetch_redirect_response=False)
 
     def test_signed_in_head_is_sent_to_home(self):
         user = User.objects.create_user(
@@ -285,3 +285,55 @@ class FallbackLoginTests(TestCase):
         User.objects.create_user(username="ogrenci", password="test-pass-123")
         response = self.client.post(reverse("dashboard:login"), {"username": "ogrenci", "password": "test-pass-123"}, follow=True)
         self.assertEqual(response.redirect_chain[-1][0], reverse("dashboard:student_home"))
+
+class InstructorHomeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def test_instructor_sees_welcome_cards(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:instructor_home"))
+        self.assertContains(response, "Merhaba,")
+        self.assertContains(response, reverse("dashboard:instructor_courses"))
+        self.assertContains(response, reverse("accounts:profile"))
+        self.assertEqual(response.context["course_count"], 1)
+        self.assertEqual(response.context["covered_pos"], 2)
+
+    def test_logo_leads_instructor_to_welcome_page(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:landing"))
+        self.assertRedirects(response, reverse("dashboard:instructor_home"))
+
+    def test_student_cannot_open_instructor_welcome(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:instructor_home"))
+        self.assertEqual(response.status_code, 403)
+
+
+
+class InstructorOutcomesTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def test_instructor_sees_po_coverage(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:instructor_outcomes"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["covered"], 2)
+        rows = {row["po"].code: row for row in response.context["rows"]}
+        self.assertEqual([link.lo.code for link in rows["PO1"]["links"]], ["LO1", "LO2"])
+        self.assertEqual(rows["PO3"]["links"], [])
+        self.assertIsNone(rows["PO3"]["average"])
+        self.assertIsNotNone(rows["PO1"]["average"])
+
+    def test_menu_links_to_outcomes(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:instructor_courses"))
+        self.assertContains(response, reverse("dashboard:instructor_outcomes"))
+
+    def test_student_cannot_open_instructor_outcomes(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:instructor_outcomes"))
+        self.assertEqual(response.status_code, 403)

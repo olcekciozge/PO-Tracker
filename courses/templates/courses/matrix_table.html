@@ -1,16 +1,33 @@
-<table class="po-table">
-  <thead>
-    <tr>
-      <th></th>
-      {% for label in form.column_labels %}<th>{{ label }}</th>{% endfor %}
-    </tr>
-  </thead>
-  <tbody>
-    {% for label, cells in form.table %}
+{# Ağırlık ve not tabloları. Kullanım: {% include "courses/matrix_table.html" with form=... unit="%" %} #}
+<div class="po-table-wrap po-matrix-wrap">
+  <table class="po-table po-matrix">
+    <thead>
       <tr>
-        <th>{{ label }}</th>
-        {% for cell in cells %}<td>{{ cell }}{{ cell.errors }}</td>{% endfor %}
+        <th scope="col"><span class="visually-hidden">Satır</span></th>
+        {% for column in form.columns %}
+          {% if column.description %}
+            <th scope="col" tabindex="0" data-po-code="{{ column.code }}" data-po-desc="{{ column.description }}">{{ column.code }}</th>
+          {% else %}
+            <th scope="col">{{ column.name }}</th>
+          {% endif %}
+        {% endfor %}
       </tr>
-    {% endfor %}
-  </tbody>
-</table>
+    </thead>
+    <tbody>
+      {% for label, cells in form.table %}
+        <tr>
+          <th scope="row">{{ label }}</th>
+          {% for cell in cells %}
+            <td>
+              <label class="po-matrix-cell{% if unit %} has-unit{% endif %}{% if cell.errors %} has-error{% endif %}">
+                <span class="visually-hidden">{{ label }}</span>
+                {{ cell }}{% if unit %}<span class="po-matrix-unit" aria-hidden="true">{{ unit }}</span>{% endif %}
+              </label>
+              {{ cell.errors }}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

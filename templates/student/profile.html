@@ -21,6 +21,7 @@
 {% endblock %}
 
 {% block content %}
+{% include "partials/print_header.html" with title="Program Çıktısı Profili" %}
 {% if not courses %}
 
   <section class="po-card po-fade">
@@ -54,11 +55,28 @@
         <span><i class="po-key po-key-empty"></i>Henüz katkı yok</span>
       </div>
     </div>
-    <p class="po-card-sub">Bir çubuğun üzerine gelince o PO'nun ne olduğu görünür; ayrıntısı için tıklayın.</p>
+    <p class="po-card-sub po-screen-only">Bir çubuğun üzerine gelince o PO'nun ne olduğu görünür; ayrıntısı için tıklayın.</p>
 
-    <div class="po-table-wrap">
-          {% include "partials/po_chart.html" %}
-    </div>
+        {% include "partials/po_chart.html" %}
+  </section>
+
+  {# Sadece yazdırırken: kâğıtta balon olmadığı için PO açıklamaları tablo halinde #}
+  <section class="po-card po-print-only">
+    <h2>Program çıktıları</h2>
+    <table class="po-table po-print-table">
+      <thead>
+        <tr><th scope="col">PO</th><th scope="col">Açıklama</th><th scope="col" class="text-end">Skor</th></tr>
+      </thead>
+      <tbody>
+        {% for p in pos %}
+          <tr>
+            <td><strong>{{ p.po.code }}</strong></td>
+            <td>{{ p.po.description }}</td>
+            <td class="text-end">{% if p.score is None %}—{% else %}<strong>{{ p.score|floatformat:1 }}</strong>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </section>
 
   <div class="po-grid">

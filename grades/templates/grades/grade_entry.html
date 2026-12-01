@@ -1,34 +1,86 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ course.code }} notları{% endblock %}
 
-{% block back_link %}<a class="po-back" href="{% url 'courses:setup' course.id %}">← Ders kurulumu</a>{% endblock %}
-{% block eyebrow %}Not girişi{% endblock %}
+{% block back_link %}<a class="po-back po-fade" href="{% url 'outcomes:setup' course.id %}">← LO'lar ve ağırlıklar</a>{% endblock %}
+{% block eyebrow %}Ders kurulumu · Not girişi{% endblock %}
 {% block heading %}{{ course.code }}{% endblock %}
 {% block lead %}{{ course.title }} · {{ course.term }}{% endblock %}
+{% block hero_actions %}<a class="po-btn po-btn-white" href="{% url 'dashboard:instructor_courses' %}">Derslerime dön</a>{% endblock %}
 
 {% block content %}
-<section class="po-card">
-  <h2>Excel ile toplu giriş</h2>
-  <p class="po-card-sub">Şablonu indirin, Excel'de doldurun, CSV olarak kaydedip yükleyin. Boş hücreler mevcut notu değiştirmez. Dosyada tek bir hata bile varsa hiçbir not kaydedilmez.</p>
-  <a class="po-btn po-btn-white" href="{% url 'grades:template' course.id %}">Şablonu indir</a>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ file_form.file }}{{ file_form.file.errors }}
-    <button type="submit" name="upload_grades" class="po-btn po-btn-navy">Yükle</button>
-  </form>
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>Excel ile toplu giriş</h2>
+      <p class="po-card-sub">Dosyada tek bir hata bile varsa hiçbir not kaydedilmez. Boş hücreler mevcut notu değiştirmez.</p>
+    </div>
+  </div>
+
+  <ol class="po-howto">
+    <li>
+      <span class="po-howto-num">1</span>
+      <div>
+        <strong>Şablonu indirin</strong>
+        <span>Öğrenciler ve değerlendirmeler hazır gelir.</span>
+        <a class="po-btn po-btn-white po-btn-sm" href="{% url 'grades:template' course.id %}">Şablonu indir</a>
+      </div>
+    </li>
+    <li>
+      <span class="po-howto-num">2</span>
+      <div>
+        <strong>Excel'de doldurun</strong>
+        <span>Notları 0–100 arası girin, "Farklı Kaydet → CSV" ile kaydedin.</span>
+      </div>
+    </li>
+    <li>
+      <span class="po-howto-num">3</span>
+      <div>
+        <strong>Dosyayı yükleyin</strong>
+        <form method="post" enctype="multipart/form-data" class="po-upload">
+          {% csrf_token %}
+          <label class="po-drop" data-po-drop>
+            {{ file_form.file }}
+            <span class="po-drop-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+            </span>
+            <span class="po-drop-text">
+              <strong data-po-drop-name>CSV dosyası seçin</strong>
+              <span>en fazla 1 MB</span>
+            </span>
+          </label>
+          {{ file_form.file.errors }}
+          <button type="submit" name="upload_grades" class="po-btn po-btn-navy po-btn-sm">Notları yükle</button>
+        </form>
+      </div>
+    </li>
+  </ol>
 </section>
 
-<section class="po-card">
-  <h2>Notlar</h2>
-  <p class="po-card-sub">0–100 arası. Boş hücre: not girilmemiş, 0 sayılmaz.</p>
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>Notlar</h2>
+      <p class="po-card-sub">0–100 arası. Boş hücre: not girilmemiş, 0 sayılmaz.</p>
+    </div>
+    {% if grid.rows and grid.columns %}
+      <span class="po-badge po-badge-info">{{ grid.rows|length }} öğrenci · {{ grid.columns|length }} değerlendirme</span>
+    {% endif %}
+  </div>
   {% if grid.rows and grid.columns %}
-    <form method="post">
+    <form method="post" class="po-setup-form">
       {% csrf_token %}
       {% include "courses/matrix_table.html" with form=grid %}
-      <button type="submit" name="save_grades" class="po-btn po-btn-navy">Kaydet</button>
+      <div class="po-form-actions">
+        <button type="submit" name="save_grades" class="po-btn po-btn-navy">Notları kaydet</button>
+        <span class="po-card-sub">Dolu hücreler maviyle görünür.</span>
+      </div>
     </form>
   {% else %}
-    <p>Not girmek için derste en az bir değerlendirme ve kayıtlı öğrenci olmalı.</p>
+    <p class="po-empty-note">Not girmek için derste en az bir değerlendirme ve kayıtlı öğrenci olmalı.
+      <a class="po-ulink-dark" href="{% url 'courses:setup' course.id %}">Değerlendirmeler ve öğrenciler →</a></p>
   {% endif %}
 </section>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/upload.js' %}"></script>{% endblock %}
