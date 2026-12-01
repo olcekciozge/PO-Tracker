@@ -294,7 +294,7 @@
 }
 .lp-fade { animation: lp-fade-up .8s var(--lp-ease) var(--delay, 0s) both; }
 .lp-intro {
-  max-width: 360px;
+  max-width: 640px;
   margin: 0;
   font-size: 12px;
   font-weight: 700;
