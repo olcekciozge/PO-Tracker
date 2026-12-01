@@ -9,6 +9,7 @@
 {% endblock %}
 
 {% block content %}
+{% include "partials/print_header.html" with title="Notlarım" %}
 {% for row in courses %}
     <section class="po-card po-fade po-grade-card" id="ders-{{ row.course.id }}">
     <div class="po-card-head">

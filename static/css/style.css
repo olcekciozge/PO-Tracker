@@ -1445,6 +1445,63 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 }
 .po-chip:hover { background: #f9d9bf; }
 
+
+/* =========================================================
+   Yazdır / PDF görünümü (PO Profilim ve Notlarım)
+   ========================================================= */
+.po-print-head,
+.po-print-only { display: none; }
+
 @media print {
-  .po-grade-card { page-break-inside: avoid; box-shadow: none !important; }
+  @page { size: A4; margin: 14mm 12mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body, .po-body { background: #fff !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+  .po-screen-only { display: none !important; }
+
+  /* Ekrandaki büyük başlık yerine sade bir rapor başlığı */
+  .po-hero { display: none !important; }
+  .po-main { max-width: none; margin: 0; padding: 0; gap: 12px; }
+  .po-print-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+    border-bottom: 2px solid var(--po-orange);
+  }
+  .po-print-brand { font-family: Anton, Impact, sans-serif; font-size: 22px; color: var(--po-navy); }
+  .po-print-brand span { margin: 0 3px; color: var(--po-orange); }
+  .po-print-title { flex: 1; }
+  .po-print-title strong { display: block; font-size: 18px; color: var(--po-navy); }
+  .po-print-title span { font-size: 12px; color: var(--po-muted); }
+  .po-print-meta { font-size: 11px; line-height: 1.5; text-align: right; color: var(--po-muted); }
+  .po-print-only { display: block; }
+
+  /* Kartlar: gölgesiz, ince çerçeveli, mürekkep dostu */
+  .po-card, .po-stat {
+    background: #fff !important;
+    border: 1px solid #d9dde6 !important;
+    border-radius: 12px;
+    box-shadow: none !important;
+    padding: 14px 16px;
+  }
+  .po-stats { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .po-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .po-table-wrap { overflow: visible; }
+  .po-btn, .po-chart-tip { display: none !important; }
+
+  /* Sayfa bölünmeleri: kart bölünebilir, satırlar ve LO kutuları bölünmez */
+  .po-card, .po-grade-card { break-inside: auto; page-break-inside: auto; }
+  .po-card-head, .po-stat, .po-table tr, .po-lo-item, .po-chart,
+  .po-grid > .po-card { break-inside: avoid; page-break-inside: avoid; }
+  .po-grade-card + .po-grade-card { break-before: page; page-break-before: always; }
+
+  /* Notlarım: tablo ve LO'lar yan yana */
+  .po-grade-grid { grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  .po-lo-item { padding: 8px 10px; gap: 4px; }
+  .po-chip { border: 1px solid #f3c9a6; }
+
+  .po-print-table th, .po-print-table td { padding: 6px 8px; font-size: 11px; }
 }

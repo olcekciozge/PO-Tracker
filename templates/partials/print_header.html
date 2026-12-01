@@ -1,0 +1,9 @@
+{# Sadece yazdırırken (PDF) görünen üst bilgi. Kullanım: {% include "partials/print_header.html" with title="PO Profili" %} #}
+<div class="po-print-head">
+  <div class="po-print-brand">PO<span>•</span>Tracker</div>
+  <div class="po-print-title">
+    <strong>{{ title }}</strong>
+    <span>{{ request.user.display_name }}{% if request.user.student_number %} · {{ request.user.student_number }}{% endif %}{% if term %} · {{ term }}{% endif %}</span>
+  </div>
+  <div class="po-print-meta">Acıbadem Üniversitesi<br>{% now "j F Y" %}</div>
+</div>
