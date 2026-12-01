@@ -60,7 +60,7 @@ def landing(request):
         if request.user.is_student:
             return redirect("dashboard:student_home")
         if request.user.is_instructor:
-            return redirect("dashboard:instructor_courses")
+            return redirect("dashboard:instructor_home")
         return redirect("accounts:home")
     return render(request, "dashboard/landing.html")
 
@@ -151,6 +151,24 @@ def student_grades_page(request):
 # ---------------------------------------------------------------
 # Öğretim elemanı
 # ---------------------------------------------------------------
+@login_required
+def instructor_home(request):
+    """Öğretim elemanının giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    if not request.user.is_instructor:
+        raise PermissionDenied
+
+    cards = instructor_courses(request.user)
+    covered_pos = (
+        ProgramOutcome.objects.filter(lo_links__lo__course__instructor=request.user).distinct().count()
+    )
+    return render(request, "instructor/home.html", {
+        "course_count": len(cards),
+        "student_total": sum(card["course"].student_count for card in cards),
+        "setup_missing": sum(1 for card in cards if not card["setup_ok"]),
+        "covered_pos": covered_pos,
+        "po_total": ProgramOutcome.objects.count(),
+    })
+
 @login_required
 def instructor_course_list(request):
     if not request.user.is_instructor:

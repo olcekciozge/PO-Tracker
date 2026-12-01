@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Ana sayfa{% endblock %}
+
+{% block eyebrow %}Öğretim elemanı{% if request.user.department_code %} · {{ request.user.department_code }}{% endif %}{% endblock %}
+{% block heading %}Merhaba, {{ request.user.first_name|default:request.user.display_name }}{% endblock %}
+{% block lead %}{% if course_count %}{{ course_count }} dersin ve {{ student_total }} öğrencin var. {% endif %}Bugün ne yapmak istersin?{% endblock %}
+
+{% block content %}
+<div class="po-hub po-stagger">
+  <a class="po-hub-card" href="{% url 'dashboard:instructor_courses' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z"></path><path d="M8 7h7"></path><path d="M8 11h5"></path></svg>
+    </span>
+    <h2>Derslerim</h2>
+    <p>Derslerini kur, öğrenme çıktılarını ve ağırlıkları tanımla, notları gir.</p>
+    <span class="po-hub-fact">{% if setup_missing %}{{ setup_missing }} dersin kurulumu eksik{% else %}{{ course_count }} ders · kurulum tamam{% endif %}</span>
+    <span class="po-hub-go">Derslere git <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="#">{# 4. adımda Program Çıktıları sayfasına bağlanacak #}
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+    </span>
+    <h2>Program Çıktıları</h2>
+    <p>Derslerinin hangi program çıktılarına, hangi LO'larla katkı verdiği.</p>
+    <span class="po-hub-fact">{{ covered_pos }} / {{ po_total }} PO'ya katkı</span>
+    <span class="po-hub-go">Çıktıları gör <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="{% url 'accounts:profile' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-7 8-7s8 3 8 7"></path></svg>
+    </span>
+    <h2>Hesabım</h2>
+    <p>Ad, soyad ve e-posta bilgilerini güncelle, parolanı değiştir.</p>
+    <span class="po-hub-fact">{{ request.user.username }}</span>
+    <span class="po-hub-go">Ayarlara git <span aria-hidden="true">→</span></span>
+  </a>
+</div>
+{% endblock %}
