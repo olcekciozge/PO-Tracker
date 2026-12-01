@@ -15,14 +15,16 @@ from .selectors import instructor_courses, student_grades, student_po_profile
 
 User = get_user_model()
 
-# Adres parçası: (rol, sayfa başlığı, hata mesajındaki çoğul ad)
+# Adres parçası: (bu sayfadan girebilen roller, sayfa başlığı, hata mesajındaki ad)
+# Akademisyen girişi ortak; giriş sonrası herkes kendi rolünün sayfasına gider.
 LOGIN_ROLES = {
-    "ogrenci": (User.Role.STUDENT, "Öğrenci girişi", "öğrenciler"),
-    "ogretim": (User.Role.INSTRUCTOR, "Öğretim elemanı girişi", "öğretim elemanları"),
-    "bolum": (User.Role.HEAD, "Bölüm başkanı girişi", "bölüm başkanları"),
-    "yonetici": (User.Role.ADMIN, "Yönetici girişi", "yöneticiler"),
+    "ogrenci": ((User.Role.STUDENT,), "Öğrenci girişi", "öğrenciler"),
+    "akademisyen": (
+        (User.Role.INSTRUCTOR, User.Role.HEAD, User.Role.ADMIN),
+        "Akademisyen girişi",
+        "akademisyenler ve yöneticiler",
+    ),
 }
-
 
 class RoleLoginView(AccountLoginView):
     """Her rolün kendi giriş adresi var (/giris/ogrenci/ ...). Kullanıcı yalnızca kendi rolünün sayfasından girer."""
@@ -32,11 +34,11 @@ class RoleLoginView(AccountLoginView):
     def dispatch(self, request, *args, **kwargs):
         if kwargs.get("role") not in LOGIN_ROLES:
             raise Http404
-        self.role, self.title, self.plural = LOGIN_ROLES[kwargs["role"]]
+        self.roles, self.title, self.plural = LOGIN_ROLES[kwargs["role"]]
         return super().dispatch(request, *args, **kwargs)
 
     def get_form_class(self):
-        return type("RoleLoginForm", (RoleLoginForm,), {"expected_role": self.role, "role_label": self.plural})
+        return type("RoleLoginForm", (RoleLoginForm,), {"allowed_roles": self.roles, "role_label": self.plural})
 
     def form_invalid(self, form):
         if form.has_error(NON_FIELD_ERRORS, "wrong_role"):

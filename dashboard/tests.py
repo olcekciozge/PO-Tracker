@@ -143,7 +143,7 @@ class RoleLoginTests(TestCase):
         )
 
     def test_every_role_has_its_own_login_page(self):
-        for role in ["ogrenci", "ogretim", "bolum", "yonetici"]:
+        for role in ["ogrenci", "akademisyen"]:
             response = self.client.get(reverse("dashboard:login_role", args=[role]))
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, 'class="po-role-tab is-active"')
@@ -168,9 +168,41 @@ class RoleLoginTests(TestCase):
         self.assertContains(response, "öğrenciler içindir")
 
     def test_instructor_logs_in_from_instructor_tab(self):
-        response = self.login("ogretim", "demo.hoca")
+        response = self.login("akademisyen", "demo.hoca")
         self.assertRedirects(response, reverse("dashboard:landing"), target_status_code=302)
 
+
+class AcademicLoginTests(TestCase):
+    """Akademisyen sekmesi öğretim elemanı, bölüm başkanı ve yöneticiye ortak; öğrenciye kapalı."""
+
+    def login(self, role, username):
+        return self.client.post(
+            reverse("dashboard:login_role", args=[role]),
+            {"username": username, "password": "test-pass-123"},
+        )
+
+    def test_head_and_admin_log_in_from_academic_tab(self):
+        User.objects.create_user(
+            username="baskan", password="test-pass-123", role=User.Role.HEAD, department_code="CSE"
+        )
+        User.objects.create_user(username="yonetici", password="test-pass-123", role=User.Role.ADMIN)
+        for username in ["baskan", "yonetici"]:
+            self.client.logout()
+            response = self.login("akademisyen", username)
+            self.assertRedirects(response, reverse("dashboard:landing"), fetch_redirect_response=False)
+            self.assertIn("_auth_user_id", self.client.session)
+
+    def test_student_cannot_log_in_from_academic_tab(self):
+        User.objects.create_user(username="ogrenci", password="test-pass-123")
+        response = self.login("akademisyen", "ogrenci")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(response, "akademisyenler ve yöneticiler içindir")
+
+    def test_old_role_addresses_are_gone(self):
+        for role in ["ogretim", "bolum", "yonetici"]:
+            response = self.client.get(f"/giris/{role}/")
+            self.assertEqual(response.status_code, 404)
 
 class ProgramOutcomeOrderTests(TestCase):
     def test_po_codes_are_in_number_order(self):
@@ -240,3 +272,16 @@ class StudentGradesTests(TestCase):
         self.client.force_login(User.objects.get(username="demo.hoca"))
         response = self.client.get(reverse("dashboard:student_grades"))
         self.assertEqual(response.status_code, 403)
+
+
+class FallbackLoginTests(TestCase):
+    """Giriş gerektiren bir sayfadan /accounts/login/'e düşen öğrenci de yeni karşılama sayfasına gider."""
+
+    def test_old_login_page_posts_to_student_tab(self):
+        response = self.client.get(reverse("accounts:login") + "?next=/ogrenci/")
+        self.assertContains(response, f'action="{reverse("dashboard:login")}?next=/ogrenci/"')
+
+    def test_student_from_old_login_page_lands_on_welcome(self):
+        User.objects.create_user(username="ogrenci", password="test-pass-123")
+        response = self.client.post(reverse("dashboard:login"), {"username": "ogrenci", "password": "test-pass-123"}, follow=True)
+        self.assertEqual(response.redirect_chain[-1][0], reverse("dashboard:student_home"))
