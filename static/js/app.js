@@ -50,8 +50,8 @@
 
 // PO grafiği: çubuğun üzerine gelince (ya da klavyeyle seçince) üstünde PO'nun açıklaması balon olarak çıkar.
 (function () {
-  var charts = document.querySelectorAll("[data-po-chart]");
-  if (!charts.length) return;
+  var targets = document.querySelectorAll("[data-po-code]");
+  if (!targets.length) return;
 
   var tip = document.createElement("div");
   tip.className = "po-chart-tip";
@@ -79,13 +79,29 @@
   }
   function hide() { tip.classList.remove("is-visible"); }
 
-  charts.forEach(function (chart) {
-    chart.querySelectorAll("[data-po-code]").forEach(function (col) {
-      col.addEventListener("mouseenter", function () { show(col); });
-      col.addEventListener("focus", function () { show(col); });
-      col.addEventListener("mouseleave", hide);
-      col.addEventListener("blur", hide);
-    });
+    targets.forEach(function (col) {
+    col.addEventListener("mouseenter", function () { show(col); });
+    col.addEventListener("focus", function () { show(col); });
+    col.addEventListener("mouseleave", hide);
+    col.addEventListener("blur", hide);
   });
   window.addEventListener("scroll", hide, { passive: true });
+})();
+
+// Ağırlık tabloları: boş hücreye "—" ipucu (dolu hücreler CSS ile renklenir).
+// Kurulum tablolarında yeni satıra, tablonun data-placeholders değerindeki ipuçları sırayla yazılır.
+(function () {
+  document.querySelectorAll(".po-matrix input").forEach(function (input) {
+    if (!input.placeholder) input.placeholder = "—";
+    // 60.00 yerine 60, 33.50 yerine 33.5 göster (kaydedilen değer aynı kalır)
+    if (input.value !== "" && !isNaN(input.value)) input.value = String(parseFloat(input.value));
+  });
+  document.querySelectorAll(".po-setup-table[data-placeholders]").forEach(function (table) {
+    var hints = table.getAttribute("data-placeholders").split("|");
+    table.querySelectorAll("tr.is-new").forEach(function (row) {
+      row.querySelectorAll('input[type="text"], input[type="number"]').forEach(function (input, index) {
+        if (hints[index]) input.placeholder = hints[index];
+      });
+    });
+  });
 })();
