@@ -1565,3 +1565,44 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
   list-style: none; margin: 4px 0 0; padding: 0; max-width: 96px;
   white-space: normal; font-size: 11px; font-weight: 600; color: #a1261b;
 }
+
+/* =========================================================
+   Not girişi: Excel ile toplu giriş adımları
+   ========================================================= */
+.po-howto {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 960px) {
+  .po-howto { grid-template-columns: 1fr; }
+}
+.po-howto li {
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--po-tint);
+  border: 1px solid var(--po-line);
+}
+.po-howto-num {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--po-navy);
+  color: #fff;
+  font-weight: 800;
+}
+.po-howto li > div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; flex: 1; }
+.po-howto strong { font-size: 15px; color: var(--po-navy); }
+.po-howto li > div > span { font-size: 13px; line-height: 1.5; color: var(--po-muted); }
+.po-howto .po-upload { align-self: stretch; }
+.po-howto .po-drop { background: #fff; padding: 14px 16px; }
+.po-ulink-dark { font-size: 13px; font-weight: 800; color: var(--po-navy-2); text-decoration: none; white-space: nowrap; }
+.po-ulink-dark:hover { text-decoration: underline; text-underline-offset: 4px; }
