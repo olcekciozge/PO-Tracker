@@ -3,7 +3,7 @@ from django.db.models import Count, Sum
 
 from courses.models import Assessment, Course, Enrollment
 from grades.models import Grade
-from grades.scoring import lo_score, po_score
+from grades.scoring import lo_score, po_score, weighted_average
 from outcomes.models import LOPO, AssessmentLO, LearningOutcome, ProgramOutcome
 
 
@@ -115,3 +115,60 @@ def instructor_courses(instructor):
             "expected": expected,
         })
     return cards
+
+
+
+def student_grades(student):
+    """Öğrencinin her dersi: değerlendirme notları, ders ortalaması ve LO skorları."""
+    courses = [
+        enrollment.course
+        for enrollment in Enrollment.objects.filter(student=student)
+        .select_related("course", "course__instructor")
+        .order_by("course__code", "course__term")
+    ]
+    grades = {
+        grade.assessment_id: float(grade.score)
+        for grade in Grade.objects.filter(student=student, assessment__course__in=courses)
+    }
+    contributions = {}
+    for link in AssessmentLO.objects.filter(lo__course__in=courses):
+        contributions.setdefault(link.lo_id, {})[link.assessment_id] = float(link.weight)
+
+    assessments = {}
+    for assessment in Assessment.objects.filter(course__in=courses).order_by("id"):
+        assessments.setdefault(assessment.course_id, []).append(assessment)
+    los = {}
+    for lo in LearningOutcome.objects.filter(course__in=courses).prefetch_related("po_links__po"):
+        los.setdefault(lo.course_id, []).append(lo)
+
+    rows = []
+    for course in courses:
+        items = []
+        for assessment in assessments.get(course.id, []):
+            score = grades.get(assessment.id)
+            weight = float(assessment.weight)
+            items.append({
+                "assessment": assessment,
+                "score": score,
+                "points": None if score is None else weight * score / 100,
+            })
+        graded = [item for item in items if item["score"] is not None]
+        lo_rows = []
+        for lo in los.get(course.id, []):
+            score = lo_score(contributions.get(lo.id, {}), grades)
+            lo_rows.append({
+                "lo": lo,
+                "score": score,
+                "height": round(score) if score is not None else 0,
+                "pos": sorted((link.po for link in lo.po_links.all()), key=lambda po: (len(po.code), po.code)),
+            })
+        rows.append({
+            "course": course,
+            "assessments": items,
+            "graded": len(graded),
+            "total": len(items),
+            "graded_weight": sum(float(item["assessment"].weight) for item in graded),
+            "average": weighted_average([(float(item["assessment"].weight), item["score"]) for item in graded]),
+            "los": lo_rows,
+        })
+    return rows

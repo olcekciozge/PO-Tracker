@@ -21,7 +21,7 @@ class LandingPageTests(TestCase):
         user = User.objects.create_user(username="ogrenci", password="test-pass-123")
         self.client.force_login(user)
         response = self.client.get(reverse("dashboard:landing"))
-        self.assertRedirects(response, reverse("dashboard:student_profile"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("dashboard:student_home"), fetch_redirect_response=False)
 
     def test_signed_in_instructor_is_sent_to_courses(self):
         user = User.objects.create_user(username="hoca", password="test-pass-123", role=User.Role.INSTRUCTOR)
@@ -66,6 +66,12 @@ class StudentProfileTests(TestCase):
         response = self.client.get(reverse("dashboard:student_profile"))
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("accounts:login"), response.url)
+
+    def test_chart_shows_po_descriptions(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:student_profile"))
+        self.assertContains(response, "data-po-chart")
+        self.assertContains(response, "data-po-desc=")
 
 
 class InstructorCoursesTests(TestCase):
@@ -178,3 +184,59 @@ class ProgramOutcomeOrderTests(TestCase):
         response = self.client.get(reverse("dashboard:program_outcomes"))
         page_codes = [outcome.code for outcome in response.context["outcomes"]]
         self.assertEqual(page_codes, ["PO1", "PO2", "PO10", "PO11"])
+
+
+
+class StudentHomeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def test_student_sees_welcome_cards(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:student_home"))
+        self.assertContains(response, "Merhaba, Elif")
+        self.assertContains(response, reverse("dashboard:student_profile"))
+        self.assertContains(response, reverse("accounts:profile"))
+        self.assertEqual(response.context["with_data_count"], 2)
+
+    def test_logo_leads_student_to_welcome_page(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:landing"))
+        self.assertRedirects(response, reverse("dashboard:student_home"))
+
+    def test_instructor_cannot_open_student_welcome(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:student_home"))
+        self.assertEqual(response.status_code, 403)
+
+
+
+class StudentGradesTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def test_student_sees_grades_and_lo_scores(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:student_grades"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Ara Sınav I")
+        course = response.context["courses"][0]
+        scores = {item["assessment"].name: item["score"] for item in course["assessments"]}
+        self.assertEqual(scores["Ara Sınav I"], 90.0)
+        self.assertIsNone(scores["Ara Sınav II"])
+        self.assertAlmostEqual(course["average"], 83.8, places=1)
+        lo_scores = {item["lo"].code: item["score"] for item in course["los"]}
+        self.assertAlmostEqual(lo_scores["LO1"], 86.0, places=1)
+        self.assertIsNone(lo_scores["LO3"])
+
+    def test_menu_links_to_grades(self):
+        self.client.force_login(User.objects.get(username="elif"))
+        response = self.client.get(reverse("dashboard:student_profile"))
+        self.assertContains(response, reverse("dashboard:student_grades"))
+
+    def test_instructor_cannot_open_student_grades(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:student_grades"))
+        self.assertEqual(response.status_code, 403)

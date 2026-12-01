@@ -18,7 +18,7 @@
           {% if request.user.is_student %}
             {# TODO: sayfalar hazır olunca href'leri {% url %} ile değiştir #}
             <a class="po-nav-link" href="{% url 'dashboard:student_profile' %}" aria-current="{% if url_name == 'student_profile' %}page{% else %}false{% endif %}">PO Profilim</a>
-            <a class="po-nav-link" href="#">Notlarım</a>
+                        <a class="po-nav-link" href="{% url 'dashboard:student_grades' %}" aria-current="{% if url_name == 'student_grades' %}page{% else %}false{% endif %}">Notlarım</a>
           {% elif request.user.is_instructor %}
             <a class="po-nav-link" href="{% url 'dashboard:instructor_courses' %}" aria-current="{% if url_name == 'instructor_courses' %}page{% else %}false{% endif %}">Derslerim</a>
             <a class="po-nav-link" href="#">Program Çıktıları</a>

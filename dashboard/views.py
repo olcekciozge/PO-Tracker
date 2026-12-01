@@ -11,7 +11,7 @@ from accounts.views import AccountLoginView
 from outcomes.models import ProgramOutcome
 
 from .forms import RoleLoginForm
-from .selectors import instructor_courses, student_po_profile
+from .selectors import instructor_courses, student_grades, student_po_profile
 
 User = get_user_model()
 
@@ -56,7 +56,7 @@ def landing(request):
     """Herkese açık ana sayfa. Giriş yapmış kullanıcı kendi sayfasına gider."""
     if request.user.is_authenticated:
         if request.user.is_student:
-            return redirect("dashboard:student_profile")
+            return redirect("dashboard:student_home")
         if request.user.is_instructor:
             return redirect("dashboard:instructor_courses")
         return redirect("accounts:home")
@@ -89,6 +89,21 @@ def about(request):
 # ---------------------------------------------------------------
 # Öğrenci
 # ---------------------------------------------------------------
+@login_required
+def student_home(request):
+    """Öğrencinin giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    if not request.user.is_student:
+        raise PermissionDenied
+
+    profile = student_po_profile(request.user)
+    return render(request, "student/home.html", {
+        "po_total": len(profile["pos"]),
+        "with_data_count": sum(1 for item in profile["pos"] if item["score"] is not None),
+        "course_count": len(profile["courses"]),
+        "graded": sum(row["graded"] for row in profile["courses"]),
+        "terms": profile["terms"],
+    })
+
 @login_required
 def student_profile(request):
     if not request.user.is_student:
@@ -124,7 +139,12 @@ def student_profile(request):
         "formula": formula,
         "with_data_count": len(with_data),
     })
-
+@login_required
+def student_grades_page(request):
+    """Öğrencinin ders ders notları, derse katkıları ve LO skorları."""
+    if not request.user.is_student:
+        raise PermissionDenied
+    return render(request, "student/grades.html", {"courses": student_grades(request.user)})
 
 # ---------------------------------------------------------------
 # Öğretim elemanı

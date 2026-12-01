@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Notlarım{% endblock %}
+
+{% block eyebrow %}Öğrenci · Notlarım{% endblock %}
+{% block heading %}Notlarım{% endblock %}
+{% block lead %}Derslerindeki notlar ve her dersin öğrenme çıktısı (LO) skorları.{% endblock %}
+{% block hero_actions %}
+  {% if courses %}<button type="button" class="po-btn po-btn-orange" onclick="window.print()">Yazdır / PDF</button>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% for row in courses %}
+    <section class="po-card po-fade po-grade-card" id="ders-{{ row.course.id }}">
+    <div class="po-card-head">
+      <div>
+        <h2>{{ row.course.code }} · {{ row.course.title }}</h2>
+        <p class="po-card-sub">{{ row.course.term }} · {{ row.course.instructor.display_name }}</p>
+      </div>
+      <div class="po-grade-average{% if row.average is None %} is-empty{% endif %}">
+        <span>Ortalama</span>
+        <strong>{% if row.average is None %}—{% else %}{{ row.average|floatformat:1 }}{% endif %}</strong>
+      </div>
+    </div>
+
+    <div class="po-grade-progress">
+      <progress class="po-meter" value="{{ row.graded_weight|floatformat:0 }}" max="100" aria-label="{{ row.course.code }} notu girilen ağırlık">%{{ row.graded_weight|floatformat:0 }}</progress>
+      <span>Notların girildiği kısım: dersin %{{ row.graded_weight|floatformat:"-1" }}'i · {{ row.graded }} / {{ row.total }} değerlendirme</span>
+    </div>
+
+    <div class="po-grade-grid">
+      <div>
+        <h3 class="po-grade-title">Değerlendirmeler</h3>
+        {% if row.assessments %}
+          <div class="po-table-wrap">
+            <table class="po-table">
+              <thead>
+                <tr>
+                  <th scope="col">Değerlendirme</th>
+                  <th scope="col" class="text-end">Ağırlık</th>
+                  <th scope="col" class="text-end">Not</th>
+                  <th scope="col" class="text-end">Derse katkısı</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in row.assessments %}
+                  <tr>
+                    <td><strong>{{ item.assessment.name }}</strong></td>
+                    <td class="text-end">%{{ item.assessment.weight|floatformat:"-2" }}</td>
+                    <td class="text-end">{% if item.score is None %}<span class="po-muted">girilmedi</span>{% else %}<strong>{{ item.score|floatformat:"-1" }}</strong>{% endif %}</td>
+                    <td class="text-end">{% if item.points is None %}—{% else %}{{ item.points|floatformat:1 }} puan{% endif %}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="po-empty-note">Bu derste henüz değerlendirme tanımlanmadı.</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <h3 class="po-grade-title">Öğrenme çıktıları</h3>
+        {% if row.los %}
+          <ul class="po-lo-list">
+            {% for item in row.los %}
+              <li class="po-lo-item{% if item.score is None %} is-empty{% endif %}">
+                <div class="po-lo-top">
+                  <span class="po-lo-code">{{ item.lo.code }}</span>
+                  <strong class="po-lo-score">{% if item.score is None %}—{% else %}{{ item.score|floatformat:1 }}{% endif %}</strong>
+                </div>
+                <p>{{ item.lo.description }}</p>
+                <div class="po-lo-bar" data-hv="{{ item.height }}" aria-hidden="true"><span></span></div>
+                {% if item.pos %}
+                  <div class="po-lo-pos">
+                    <span>Katkı verdiği:</span>
+                                        {% url 'dashboard:student_profile' as profile_url %}
+                    {% for po in item.pos %}<a class="po-chip" href="{{ profile_url }}?po={{ po.code|urlencode }}#detay" title="{{ po.description }}">{{ po.code }}</a>{% endfor %}
+                  </div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="po-empty-note">Bu dersin öğrenme çıktıları henüz tanımlanmadı.</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+{% empty %}
+  <section class="po-card po-fade">
+    <h2>Henüz bir derse kayıtlı değilsin</h2>
+    <p class="po-card-sub">Derslere kaydın yapılıp notlar girildiğinde burada görünecek.</p>
+  </section>
+{% endfor %}
+{% endblock %}

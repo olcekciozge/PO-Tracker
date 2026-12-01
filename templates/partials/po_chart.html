@@ -1,0 +1,15 @@
+{# PO çubuk grafiği. Üzerine gelince açıklama balonu app.js'ten gelir. Kullanım: {% include "partials/po_chart.html" %} #}
+<div class="po-table-wrap">
+  <div class="po-chart{% if compact %} po-chart-compact{% endif %}" data-po-chart>
+    {% for p in pos %}
+      <a class="po-chart-col{% if p.selected %} is-selected{% endif %}{% if p.score is None %} is-empty{% endif %}"
+         href="{% url 'dashboard:student_profile' %}?{% if term %}term={{ term|urlencode }}&amp;{% endif %}po={{ p.po.code|urlencode }}#detay"
+         aria-label="{{ p.po.code }}: {% if p.score is None %}veri yok{% else %}{{ p.score|floatformat:1 }}{% endif %}. {{ p.po.description }}"
+         data-hv="{{ p.height }}" data-po-code="{{ p.po.code }}" data-po-desc="{{ p.po.description }}">
+        <span class="po-chart-value">{% if p.score is None %}—{% else %}{{ p.score|floatformat:1 }}{% endif %}</span>
+        <span class="po-chart-bar"></span>
+        <span class="po-chart-label">{{ p.po.code }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</div>
