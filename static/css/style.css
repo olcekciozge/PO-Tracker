@@ -1606,3 +1606,49 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 .po-howto .po-drop { background: #fff; padding: 14px 16px; }
 .po-ulink-dark { font-size: 13px; font-weight: 800; color: var(--po-navy-2); text-decoration: none; white-space: nowrap; }
 .po-ulink-dark:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* =========================================================
+   Öğretim elemanı: Program Çıktıları kartları
+   ========================================================= */
+.po-po-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+.po-po-grid.po-stagger > * { animation-fill-mode: backwards; }  /* animasyon bitince hover çalışsın */
+.po-po-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid var(--po-line);
+  box-shadow: var(--po-shadow);
+  transition: transform .3s var(--po-ease), box-shadow .3s ease;
+}
+.po-po-card:hover { transform: translateY(-3px); box-shadow: 0 24px 48px rgba(27, 38, 70, .12); }
+.po-po-card.is-empty { background: var(--po-page); box-shadow: none; }
+.po-po-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.po-po-code { font-family: Anton, Impact, sans-serif; font-size: 34px; line-height: 1; color: var(--po-orange); }
+.po-po-card.is-empty .po-po-code { color: #b5bac5; }
+.po-po-avg { display: flex; flex-direction: column; align-items: flex-end; padding: 6px 12px; border-radius: 12px; background: #eef2e6; }
+.po-po-avg small { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--po-olive); }
+.po-po-avg strong { font-size: 20px; color: var(--po-navy); }
+.po-po-card > p { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--po-navy); }
+.po-po-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 12px 0 0;
+  list-style: none;
+  border-top: 1px dashed var(--po-line);
+}
+.po-po-links li { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: var(--po-navy-2); }
+.po-po-links [data-po-code] { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+.po-po-links [data-po-code]:focus-visible { outline: none; border-radius: 4px; box-shadow: 0 0 0 2px var(--po-blue); }
+.po-pips { display: inline-flex; gap: 4px; }
+.po-pips i { width: 10px; height: 10px; border-radius: 50%; background: var(--po-line); }
+.po-pips i.is-on { background: var(--po-blue); }
+.po-po-card > .po-po-none { margin: 0; font-size: 13px; font-weight: 500; color: var(--po-muted); }

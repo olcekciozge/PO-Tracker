@@ -11,7 +11,7 @@ from accounts.views import AccountLoginView
 from outcomes.models import ProgramOutcome
 
 from .forms import RoleLoginForm
-from .selectors import instructor_courses, student_grades, student_po_profile
+from .selectors import instructor_courses, instructor_po_coverage, student_grades, student_po_profile
 
 User = get_user_model()
 
@@ -179,4 +179,19 @@ def instructor_course_list(request):
         "cards": cards,
         "student_total": sum(card["course"].student_count for card in cards),
         "incomplete_count": sum(1 for card in cards if not card["setup_ok"]),
+    })
+
+@login_required
+def instructor_outcomes(request):
+    """Öğretim elemanı: derslerinin hangi program çıktılarına hangi LO'larla katkı verdiği."""
+    if not request.user.is_instructor:
+        raise PermissionDenied
+
+    rows = instructor_po_coverage(request.user)
+    covered = sum(1 for row in rows if row["links"])
+    return render(request, "instructor/outcomes.html", {
+        "rows": rows,
+        "covered": covered,
+        "uncovered": len(rows) - covered,
+        "link_total": sum(len(row["links"]) for row in rows),
     })

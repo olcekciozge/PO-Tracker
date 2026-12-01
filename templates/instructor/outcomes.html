@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Program çıktıları{% endblock %}
+
+{% block eyebrow %}Öğretim elemanı · Program çıktıları{% endblock %}
+{% block heading %}Program Çıktıları{% endblock %}
+{% block lead %}Derslerinin hangi program çıktılarına, hangi LO'larla ve ne kadar güçlü katkı verdiği.{% endblock %}
+
+{% block content %}
+<div class="po-stats">
+  <div class="po-stat po-stat-blue po-pop" style="--delay: .5s">
+    <span>Katkı verdiğin PO</span>
+    <strong>{{ covered }} / {{ rows|length }}</strong>
+  </div>
+  <div class="po-stat po-pop" style="--delay: .6s">
+    <span>LO → PO bağlantısı</span>
+    <strong>{{ link_total }}</strong>
+  </div>
+  <div class="po-stat po-pop" style="--delay: .7s">
+    <span>Henüz katkı yok</span>
+    <strong>{{ uncovered }}</strong>
+  </div>
+</div>
+
+<p class="po-card-sub po-fade">Kart başına: program çıktısı, ona katkı veren LO'ların ve ağırlıkları (1–5), öğrencilerinin derslerindeki notlara göre ortalaması. LO kodunun üzerine gelince açıklaması görünür.</p>
+
+<div class="po-po-grid po-stagger">
+  {% for row in rows %}
+    <article class="po-po-card{% if not row.links %} is-empty{% endif %}">
+      <div class="po-po-head">
+        <span class="po-po-code">{{ row.po.code }}</span>
+        {% if row.average is not None %}
+          <span class="po-po-avg"><small>Öğrenci ort.</small><strong>{{ row.average|floatformat:1 }}</strong></span>
+        {% endif %}
+      </div>
+      <p>{{ row.po.description }}</p>
+      {% if row.links %}
+        <ul class="po-po-links">
+          {% for link in row.links %}
+            <li>
+              <span tabindex="0" data-po-code="{{ link.lo.code }}" data-po-desc="{{ link.lo.description }}">{{ link.lo.course.code }} · {{ link.lo.code }}</span>
+              <span class="po-pips" title="Ağırlık {{ link.weight }} / 5">
+                {% for i in "12345" %}<i class="{% if forloop.counter <= link.weight %}is-on{% endif %}"></i>{% endfor %}
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="po-po-none">Derslerin bu çıktıya henüz katkı vermiyor.</p>
+      {% endif %}
+    </article>
+  {% endfor %}
+</div>
+{% endblock %}
