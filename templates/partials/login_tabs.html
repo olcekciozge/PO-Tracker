@@ -1,0 +1,15 @@
+{# Rol sekmeleri. Her sekme ayrı bir giriş adresidir; biri çalışmazsa diğerleri etkilenmez. #}
+<nav class="po-role-tabs" aria-label="Giriş yapacağınız rol">
+  <a class="po-role-tab {% if login_role == 'ogrenci' %}is-active{% endif %}"
+     href="{% url 'dashboard:login_role' 'ogrenci' %}{% if next %}?next={{ next|urlencode }}{% endif %}"
+     aria-current="{% if login_role == 'ogrenci' %}page{% else %}false{% endif %}">Öğrenci</a>
+  <a class="po-role-tab {% if login_role == 'ogretim' %}is-active{% endif %}"
+     href="{% url 'dashboard:login_role' 'ogretim' %}{% if next %}?next={{ next|urlencode }}{% endif %}"
+     aria-current="{% if login_role == 'ogretim' %}page{% else %}false{% endif %}">Öğretim E.</a>
+  <a class="po-role-tab {% if login_role == 'bolum' %}is-active{% endif %}"
+     href="{% url 'dashboard:login_role' 'bolum' %}{% if next %}?next={{ next|urlencode }}{% endif %}"
+     aria-current="{% if login_role == 'bolum' %}page{% else %}false{% endif %}">Bölüm B.</a>
+  <a class="po-role-tab {% if login_role == 'yonetici' %}is-active{% endif %}"
+     href="{% url 'dashboard:login_role' 'yonetici' %}{% if next %}?next={{ next|urlencode }}{% endif %}"
+     aria-current="{% if login_role == 'yonetici' %}page{% else %}false{% endif %}">Yönetici</a>
+</nav>

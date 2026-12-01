@@ -7,6 +7,10 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.landing, name="landing"),
 
+    # Rol sekmeli giriş: her rolün ayrı adresi var
+    path("giris/", views.RoleLoginView.as_view(), {"role": "ogrenci"}, name="login"),
+    path("giris/<slug:role>/", views.RoleLoginView.as_view(), name="login_role"),
+
     # Herkese açık tanıtım sayfaları
     path("nasil-calisir/", views.how_it_works, name="how_it_works"),
     path("roller/", views.roles, name="roles"),

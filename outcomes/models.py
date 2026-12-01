@@ -2,6 +2,7 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Length
 
 
 class ProgramOutcome(models.Model):
@@ -9,7 +10,7 @@ class ProgramOutcome(models.Model):
     description = models.TextField()
 
     class Meta:
-        ordering = ["id"]
+        ordering = [Length("code"), "code"]
 
     def __str__(self):
         return self.code

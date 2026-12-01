@@ -15,7 +15,7 @@ class LandingPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "dashboard/landing.html")
         self.assertContains(response, "PO Tracker")
-        self.assertContains(response, reverse("accounts:login"))
+        self.assertContains(response, reverse("dashboard:login"))
 
     def test_signed_in_student_is_sent_to_profile(self):
         user = User.objects.create_user(username="ogrenci", password="test-pass-123")
@@ -122,3 +122,59 @@ class PublicPagesTests(TestCase):
     def test_how_it_works_shows_the_worked_example(self):
         response = self.client.get(reverse("dashboard:how_it_works"))
         self.assertContains(response, "85,0")
+
+
+
+class RoleLoginTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def login(self, role, username):
+        return self.client.post(
+            reverse("dashboard:login_role", args=[role]),
+            {"username": username, "password": "demo-pass-2026"},
+        )
+
+    def test_every_role_has_its_own_login_page(self):
+        for role in ["ogrenci", "ogretim", "bolum", "yonetici"]:
+            response = self.client.get(reverse("dashboard:login_role", args=[role]))
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'class="po-role-tab is-active"')
+
+    def test_login_button_opens_student_tab(self):
+        response = self.client.get(reverse("dashboard:login"))
+        self.assertContains(response, "Öğrenci girişi")
+
+    def test_unknown_role_is_404(self):
+        response = self.client.get("/giris/misafir/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_student_logs_in_from_student_tab(self):
+        response = self.login("ogrenci", "elif")
+        self.assertRedirects(response, reverse("dashboard:landing"), target_status_code=302)
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_instructor_cannot_log_in_from_student_tab(self):
+        response = self.login("ogrenci", "demo.hoca")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(response, "öğrenciler içindir")
+
+    def test_instructor_logs_in_from_instructor_tab(self):
+        response = self.login("ogretim", "demo.hoca")
+        self.assertRedirects(response, reverse("dashboard:landing"), target_status_code=302)
+
+
+class ProgramOutcomeOrderTests(TestCase):
+    def test_po_codes_are_in_number_order(self):
+        from outcomes.models import ProgramOutcome
+
+        for code in ["PO10", "PO2", "PO1", "PO11"]:
+            ProgramOutcome.objects.create(code=code, description=code)
+        codes = list(ProgramOutcome.objects.values_list("code", flat=True))
+        self.assertEqual(codes, ["PO1", "PO2", "PO10", "PO11"])
+
+        response = self.client.get(reverse("dashboard:program_outcomes"))
+        page_codes = [outcome.code for outcome in response.context["outcomes"]]
+        self.assertEqual(page_codes, ["PO1", "PO2", "PO10", "PO11"])
