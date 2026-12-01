@@ -1,7 +1,7 @@
 {% extends "accounts/auth_base.html" %}
 {% block title %}Giriş{% endblock %}
 
-{% block auth_title %}{{ login_title|default:"Giriş yap" }}{% endblock %}
+{% block auth_title %}{{ login_title|default:"Öğrenci girişi" }}{% endblock %}
 {% block auth_lead %}Acıbadem Üniversitesi{% endblock %}
 
 {% block auth_body %}
@@ -12,7 +12,8 @@
     </div>
   {% endif %}
 
-    <form class="po-auth-form" method="post" novalidate>
+        <form class="po-auth-form" method="post" novalidate
+          action="{% if login_role %}{{ request.get_full_path }}{% else %}{% url 'dashboard:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}{% endif %}">
     {% csrf_token %}
 
     <div class="po-field">

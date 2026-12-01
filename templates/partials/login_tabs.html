@@ -1,8 +1,8 @@
 {# Giriş sekmeleri. Her sekme ayrı bir giriş adresidir; biri çalışmazsa diğeri etkilenmez. #}
 <nav class="po-role-tabs" aria-label="Giriş türü">
-  <a class="po-role-tab {% if login_role == 'ogrenci' %}is-active{% endif %}"
+    <a class="po-role-tab {% if login_role == 'ogrenci' or not login_role %}is-active{% endif %}"
      href="{% url 'dashboard:login_role' 'ogrenci' %}{% if next %}?next={{ next|urlencode }}{% endif %}"
-     aria-current="{% if login_role == 'ogrenci' %}page{% else %}false{% endif %}">Öğrenci</a>
+     aria-current="{% if login_role == 'ogrenci' or not login_role %}page{% else %}false{% endif %}">Öğrenci</a>
   <a class="po-role-tab {% if login_role == 'akademisyen' %}is-active{% endif %}"
      href="{% url 'dashboard:login_role' 'akademisyen' %}{% if next %}?next={{ next|urlencode }}{% endif %}"
      aria-current="{% if login_role == 'akademisyen' %}page{% else %}false{% endif %}">Akademisyen</a>

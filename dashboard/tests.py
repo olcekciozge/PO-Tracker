@@ -272,3 +272,16 @@ class StudentGradesTests(TestCase):
         self.client.force_login(User.objects.get(username="demo.hoca"))
         response = self.client.get(reverse("dashboard:student_grades"))
         self.assertEqual(response.status_code, 403)
+
+
+class FallbackLoginTests(TestCase):
+    """Giriş gerektiren bir sayfadan /accounts/login/'e düşen öğrenci de yeni karşılama sayfasına gider."""
+
+    def test_old_login_page_posts_to_student_tab(self):
+        response = self.client.get(reverse("accounts:login") + "?next=/ogrenci/")
+        self.assertContains(response, f'action="{reverse("dashboard:login")}?next=/ogrenci/"')
+
+    def test_student_from_old_login_page_lands_on_welcome(self):
+        User.objects.create_user(username="ogrenci", password="test-pass-123")
+        response = self.client.post(reverse("dashboard:login"), {"username": "ogrenci", "password": "test-pass-123"}, follow=True)
+        self.assertEqual(response.redirect_chain[-1][0], reverse("dashboard:student_home"))
