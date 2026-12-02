@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ target.username }}{% endblock %}
+
+{% block back_link %}
+  {% if can_see_roster %}<a class="po-back po-fade" href="{% url 'accounts:user_list' %}">← Kullanıcılar</a>
+  {% else %}<a class="po-back po-fade" href="{% url 'accounts:profile' %}">← Profilim</a>{% endif %}
+{% endblock %}
+{% block eyebrow %}Hesap ayrıntısı{% endblock %}
+{% block heading %}{{ target.display_name }}{% endblock %}
+{% block lead %}@{{ target.username }} · {{ target.get_role_display }}{% if target.department_code %} · {{ target.department_code }}{% endif %}{% endblock %}
+{% block hero_actions %}
+  {% if can_manage %}<a class="po-btn po-btn-white" href="{% url 'accounts:user_edit' target.pk %}">Hesabı düzenle</a>{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="po-detail-grid">
+  <section class="po-card po-fade">
+    <div class="po-user-head">
+      <span class="po-avatar po-avatar-lg" aria-hidden="true">{{ target.display_name|first|upper }}</span>
+      <div>
+        <strong>{{ target.display_name }}</strong>
+        <span class="po-id-tags">
+          <span class="po-role-chip po-role-{{ target.role }}">{{ target.get_role_display }}</span>
+          {% if target.is_active %}<span class="po-badge po-badge-ok">Aktif</span>{% else %}<span class="po-badge po-badge-off">Pasif</span>{% endif %}
+        </span>
+      </div>
+    </div>
+
+    <h3 class="po-grade-title">Hesap bilgileri</h3>
+    <dl class="po-details">
+      <dt>Kullanıcı adı</dt><dd>{{ target.username }}</dd>
+      <dt>Ad soyad</dt><dd>{{ target.display_name }}</dd>
+      <dt>E-posta</dt><dd>{{ target.email|default:"—" }}</dd>
+      <dt>Rol</dt><dd>{{ target.get_role_display }}</dd>
+      <dt>Bölüm</dt><dd>{{ target.department_code|default:"—" }}</dd>
+      <dt>Öğrenci numarası</dt><dd>{{ target.student_number|default:"—" }}</dd>
+      <dt>Durum</dt><dd>{% if target.is_active %}Aktif{% else %}Pasif{% endif %}</dd>
+      <dt>Oluşturulma</dt><dd>{{ target.date_joined|date:"d.m.Y H:i" }}</dd>
+    </dl>
+  </section>
+
+  {% if can_manage %}
+    <aside class="po-card po-fade">
+      <h2>Erişimi yönet</h2>
+      <p class="po-card-sub">Hesabı silmek yerine pasife almak, not ve çıktı kayıtlarının ilişkilerini korur.</p>
+      <form method="post" action="{% url 'accounts:user_status' target.pk %}" class="po-setup-form">
+        {% csrf_token %}
+        {% if target.is_active %}
+          <input type="hidden" name="active" value="0">
+          <button type="submit" class="po-btn po-btn-danger">Hesabı pasifleştir</button>
+        {% else %}
+          <input type="hidden" name="active" value="1">
+          <button type="submit" class="po-btn po-btn-navy">Hesabı aktifleştir</button>
+        {% endif %}
+      </form>
+      <p class="po-empty-note">
+        {% if request.user.is_superuser %}
+          Kullanıcının parolasını Django yönetim panelinde sıfırlayabilirsiniz.
+        {% else %}
+          Parola sıfırlama için kullanıcı giriş ekranındaki “Parolamı unuttum” bağlantısını kullanabilir. İlk parolası henüz belirlenmemiş hesaplar için süper kullanıcıya başvurun.
+        {% endif %}
+      </p>
+    </aside>
+  {% endif %}
+</div>
+
+{% if can_view_history %}
+  <section class="po-card po-fade">
+    <div class="po-card-head">
+      <div>
+        <h2>Bu hesabın son işlemleri</h2>
+        <p class="po-card-sub">En son 5 kayıt gösterilir.</p>
+      </div>
+      <a class="po-ulink-dark" href="{% url 'accounts:audit_list' %}?target_id={{ target.pk }}">Bu hesabın tüm işlem geçmişi →</a>
+    </div>
+    {% include "accounts/audit_table.html" with entries=recent_entries %}
+  </section>
+{% endif %}
+{% endblock %}

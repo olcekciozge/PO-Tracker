@@ -1,0 +1,27 @@
+{# İşlem kayıtları tablosu. Hesap ayrıntısı ve işlem kayıtları sayfası kullanır. #}
+<div class="po-table-wrap">
+  <table class="po-table po-audit-table">
+    <thead>
+      <tr>
+        <th scope="col">Tarih</th>
+        <th scope="col">İşlem</th>
+        <th scope="col">Yapan</th>
+        <th scope="col">İlgili hesap</th>
+        <th scope="col">Değişim</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in entries %}
+        <tr>
+          <td class="po-mono">{{ entry.created_at|date:"d.m.Y H:i" }}</td>
+          <td><span class="po-action-chip">{{ entry.get_action_display }}</span></td>
+          <td>{{ entry.actor.username|default:"Silinmiş/anonim" }}</td>
+          <td>{{ entry.target.username|default:"Silinmiş hesap" }}</td>
+          <td class="po-muted">{% if entry.metadata.fields %}{{ entry.metadata.fields|join:", " }}{% else %}—{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td class="po-empty-note" colspan="5">İşlem kaydı bulunamadı.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

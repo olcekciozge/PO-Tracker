@@ -1770,3 +1770,30 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 
 .po-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 6px; }
 .po-pagination-info { font-size: 13px; font-weight: 700; color: var(--po-muted); }
+
+/* =========================================================
+   Hesap ayrıntısı ve işlem kayıtları
+   ========================================================= */
+.po-detail-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 960px) {
+  .po-detail-grid { grid-template-columns: 1fr; }
+}
+.po-user-head { display: flex; align-items: center; gap: 14px; }
+.po-user-head strong { display: block; font-size: 17px; }
+.po-user-head .po-avatar { color: #fff; font-weight: 800; }
+.po-id-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.po-btn-danger { background: #b3261e; color: #fff !important; }
+.po-btn-danger:hover { box-shadow: 0 10px 24px rgba(179, 38, 30, .25); }
+.po-action-chip { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--po-tint); font-size: 12px; font-weight: 800; color: var(--po-navy-2); white-space: nowrap; }
+.po-audit-table td { vertical-align: middle; }
+
+/* Hesap ekleme / düzenleme formu */
+.po-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; }
+@media (max-width: 760px) {
+  .po-form-grid { grid-template-columns: 1fr; }
+}
+.po-form-grid .is-full { grid-column: 1 / -1; }
+.po-form-grid .is-check { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 10px; }
+.po-form-grid .is-check input { width: 18px; height: 18px; accent-color: var(--po-navy-2); }
+.po-help-text { font-size: 12px; line-height: 1.5; color: var(--po-muted); }
+.po-help-text ul { margin: 4px 0 0; padding-left: 18px; }
