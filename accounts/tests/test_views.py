@@ -45,7 +45,7 @@ class AccountViewTests(TestCase):
         self.login_as(self.teacher)
         response = self.client.get(reverse("accounts:home"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Öğretim Elemanı")
+        self.assertContains(response, "Öğretim Üyesi")
         self.assertContains(response, "Profilim")
 
     def test_student_cannot_view_users(self):

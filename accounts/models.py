@@ -29,7 +29,7 @@ class User(AbstractUser):
     class Role(models.TextChoices):
         ADMIN = "admin", "Admin"
         HEAD = "head", "Bölüm Başkanı"
-        INSTRUCTOR = "instructor", "Öğretim Elemanı"
+        INSTRUCTOR = "instructor", "Öğretim Üyesi"
         STUDENT = "student", "Öğrenci"
 
     role = models.CharField(
