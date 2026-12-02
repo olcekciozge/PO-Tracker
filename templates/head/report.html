@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Bölüm raporu{% endblock %}
+
+{% block eyebrow %}Bölüm başkanı{% if request.user.department_code %} · {{ request.user.department_code }}{% endif %}{% endblock %}
+{% block heading %}Bölüm Raporu{% endblock %}
+{% block lead %}Program çıktılarında bölümün, derslerin ve öğrencilerin durumu{% if term %} · {{ term }}{% endif %}.{% endblock %}
+
+{% block hero_actions %}
+  {% if terms|length > 1 %}
+    <form method="get" class="po-term-form">
+      <label for="term" class="visually-hidden">Dönem</label>
+      <select id="term" name="term" class="po-select-dark" onchange="this.form.submit()">
+        <option value="">Tüm dönemler</option>
+        {% for t in terms %}
+          {% if t == term %}<option value="{{ t }}" selected>{{ t }}</option>{% else %}<option value="{{ t }}">{{ t }}</option>{% endif %}
+        {% endfor %}
+      </select>
+    </form>
+  {% endif %}
+  <button type="button" class="po-btn po-btn-orange" onclick="window.print()">Raporu yazdır / PDF</button>
+{% endblock %}
+
+{% block content %}
+{% include "partials/print_header.html" with title="Bölüm PO Raporu" %}
+
+<div class="po-stats">
+  <div class="po-stat po-pop" style="--delay: .5s">
+    <span>Ders</span>
+    <strong>{{ course_rows|length }}</strong>
+  </div>
+  <div class="po-stat po-pop" style="--delay: .6s">
+    <span>Öğrenci</span>
+    <strong>{{ student_rows|length }}</strong>
+  </div>
+  <div class="po-stat po-stat-blue po-pop" style="--delay: .7s">
+    <span>PO ortalaması</span>
+    <strong>{% if department_average is not None %}{{ department_average|floatformat:1 }}{% else %}—{% endif %}</strong>
+  </div>
+  <div class="po-stat po-pop" style="--delay: .8s">
+    <span>En düşük{% if weakest %} · {{ weakest.po.code }}{% endif %}</span>
+    <strong>{% if weakest %}{{ weakest.score|floatformat:1 }}{% else %}—{% endif %}</strong>
+  </div>
+</div>
+
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>PO ortalamaları</h2>
+      <p class="po-card-sub po-screen-only">Bölümdeki öğrencilerin her PO'daki ortalaması. Çubuğun üzerine gelince PO'nun açıklaması görünür.</p>
+    </div>
+    <span class="po-badge po-badge-info">{{ with_data_count }} / {{ pos|length }} PO'da veri var</span>
+  </div>
+  {% include "partials/po_chart.html" with static=True %}
+</section>
+
+{# Sadece yazdırırken: kâğıtta balon olmadığı için PO açıklamaları tablo halinde #}
+<section class="po-card po-print-only">
+  <h2>Program çıktıları</h2>
+  <table class="po-table po-print-table">
+    <thead>
+      <tr><th scope="col">PO</th><th scope="col">Açıklama</th><th scope="col" class="text-end">Bölüm ort.</th></tr>
+    </thead>
+    <tbody>
+      {% for p in pos %}
+        <tr>
+          <td><strong>{{ p.po.code }}</strong></td>
+          <td>{{ p.po.description }}</td>
+          <td class="text-end">{% if p.score is None %}—{% else %}<strong>{{ p.score|floatformat:1 }}</strong>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>Derslere göre</h2>
+      <p class="po-card-sub">Her dersin, yalnızca kendi notlarıyla öğrencilerine kazandırdığı ortalama PO skoru.</p>
+    </div>
+    {% include "partials/heat_legend.html" %}
+  </div>
+  {% include "partials/heat_table.html" with rows=course_rows kind="course" %}
+</section>
+
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>Öğrencilere göre</h2>
+      <p class="po-card-sub">Her öğrencinin, kayıtlı olduğu tüm derslerden gelen PO profili.</p>
+    </div>
+    {% include "partials/heat_legend.html" %}
+  </div>
+  {% include "partials/heat_table.html" with rows=student_rows kind="student" %}
+</section>
+{% endblock %}

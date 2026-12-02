@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+
+{% block back_link %}
+  {% if target %}<a class="po-back po-fade" href="{% url 'accounts:user_detail' target.pk %}">← {{ target.display_name }}</a>
+  {% else %}<a class="po-back po-fade" href="{% url 'accounts:user_list' %}">← Kullanıcılar</a>{% endif %}
+{% endblock %}
+{% block eyebrow %}Yönetim · {% if is_creation %}Yeni hesap{% else %}Hesabı düzenle{% endif %}{% endblock %}
+{% block heading %}{{ heading }}{% endblock %}
+{% block lead %}Roller, ders ve çıktı sayfalarındaki erişim kurallarının temelidir.{% endblock %}
+
+{% block content %}
+<section class="po-card po-fade">
+  <form method="post" class="po-setup-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="po-alert po-alert-danger" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="po-form-grid">
+      {% for field in form %}
+        <label class="po-filter-field{% if field.name == 'password1' or field.name == 'password2' %} is-full{% endif %}{% if field.field.widget.input_type == 'checkbox' %} is-check{% endif %}">
+          <span>{{ field.label }}</span>
+          {{ field }}
+          {% if field.help_text %}<small class="po-help-text">{{ field.help_text|safe }}</small>{% endif %}
+          {% for error in field.errors %}<span class="po-field-error">{{ error }}</span>{% endfor %}
+        </label>
+      {% endfor %}
+    </div>
+
+    <div class="po-form-actions">
+      <button type="submit" class="po-btn po-btn-navy">{{ submit_label }}</button>
+      <a class="po-btn po-btn-white" href="{% if target %}{% url 'accounts:user_detail' target.pk %}{% else %}{% url 'accounts:user_list' %}{% endif %}">İptal</a>
+    </div>
+  </form>
+</section>
+
+{% if is_creation %}
+  <p class="po-empty-note po-fade">Yeni kullanıcı parolasını güçlü ve özel bir kanaldan paylaşın. Parolaları CSV dosyalarına eklemeyin.</p>
+{% endif %}
+{% endblock %}

@@ -24,4 +24,7 @@ urlpatterns = [
     path("ogretim/", views.instructor_home, name="instructor_home"),
     path("ogretim/derslerim/", views.instructor_course_list, name="instructor_courses"),
     path("ogretim/program-ciktilari/", views.instructor_outcomes, name="instructor_outcomes"),
+
+    path("bolum/", views.head_home, name="head_home"),
+    path("bolum/rapor/", views.head_report, name="head_report"),
 ]

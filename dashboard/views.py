@@ -7,7 +7,9 @@ from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import redirect, render
 
+from accounts.selectors import role_totals_for
 from accounts.views import AccountLoginView
+from grades.reports import department_po_report
 from outcomes.models import ProgramOutcome
 
 from .forms import RoleLoginForm
@@ -61,6 +63,8 @@ def landing(request):
             return redirect("dashboard:student_home")
         if request.user.is_instructor:
             return redirect("dashboard:instructor_home")
+        if request.user.is_department_head:
+            return redirect("dashboard:head_home")
         return redirect("accounts:home")
     return render(request, "dashboard/landing.html")
 
@@ -194,4 +198,70 @@ def instructor_outcomes(request):
         "covered": covered,
         "uncovered": len(rows) - covered,
         "link_total": sum(len(row["links"]) for row in rows),
+    })
+
+# ---------------------------------------------------------------
+# Bölüm başkanı
+# ---------------------------------------------------------------
+@login_required
+def head_home(request):
+    """Bölüm başkanının giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    if not request.user.is_department_head:
+        raise PermissionDenied
+
+    report = department_po_report()
+    with_data = [item for item in report["po_averages"] if item["average"] is not None]
+    totals = role_totals_for(request.user)
+    return render(request, "head/home.html", {
+        "po_count": len(report["pos"]),
+        "course_count": len(report["courses"]),
+        "student_count": len(report["students"]),
+        "department_average": sum(item["average"] for item in with_data) / len(with_data) if with_data else None,
+        "weakest": min(with_data, key=lambda item: item["average"]) if with_data else None,
+        "roster_students": totals.get(User.Role.STUDENT, 0),
+        "roster_instructors": totals.get(User.Role.INSTRUCTOR, 0),
+    })
+
+
+
+def heat_band(score):
+    """Isı tablosundaki hücre rengi: 0 veri yok, 1 (<50) … 4 (≥85)."""
+    if score is None:
+        return 0
+    if score < 50:
+        return 1
+    if score < 70:
+        return 2
+    if score < 85:
+        return 3
+    return 4
+
+
+@login_required
+def head_report(request):
+    """Bölüm raporu: PO ortalamaları, ders × PO ve öğrenci × PO tabloları, dönem filtresi."""
+    if not request.user.is_department_head:
+        raise PermissionDenied
+
+    term = request.GET.get("term") or None
+    report = department_po_report(term=term)
+
+    pos = []
+    for item in report["po_averages"]:
+        score = item["average"]
+        pos.append({"po": item["po"], "score": score, "height": round(score) if score is not None else 0})
+    with_data = [item for item in pos if item["score"] is not None]
+
+    def heat_row(scores):
+        return [{"value": score, "band": heat_band(score)} for score in scores]
+
+    return render(request, "head/report.html", {
+        "term": term,
+        "terms": report["terms"],
+        "pos": pos,
+        "course_rows": [{"course": row["course"], "cells": heat_row(row["scores"])} for row in report["courses"]],
+        "student_rows": [{"student": row["student"], "cells": heat_row(row["scores"])} for row in report["students"]],
+        "department_average": sum(item["score"] for item in with_data) / len(with_data) if with_data else None,
+        "with_data_count": len(with_data),
+        "weakest": min(with_data, key=lambda item: item["score"]) if with_data else None,
     })
