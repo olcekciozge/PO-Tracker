@@ -23,7 +23,7 @@
             <a class="po-nav-link" href="{% url 'dashboard:instructor_courses' %}" aria-current="{% if url_name == 'instructor_courses' %}page{% else %}false{% endif %}">Derslerim</a>
             <a class="po-nav-link" href="{% url 'dashboard:instructor_outcomes' %}" aria-current="{% if url_name == 'instructor_outcomes' %}page{% else %}false{% endif %}">Program Çıktıları</a>
           {% elif request.user.is_department_head %}
-            <a class="po-nav-link" href="#">Bölüm Raporu</a>{# 2. adımda rapor sayfasına bağlanacak #}
+                        <a class="po-nav-link" href="{% url 'dashboard:head_report' %}" aria-current="{% if url_name == 'head_report' %}page{% else %}false{% endif %}">Bölüm Raporu</a>
             <a class="po-nav-link" href="{% url 'outcomes:po_list' %}" aria-current="{% if url_name == 'po_list' %}page{% else %}false{% endif %}">Program Çıktıları</a>
           {% endif %}
 

@@ -1,0 +1,31 @@
+{# Isı tablosu: satırlar × PO. Kullanım: {% include "partials/heat_table.html" with rows=... kind="course" %} #}
+<div class="po-table-wrap po-heat-wrap">
+  <table class="po-table po-heat">
+    <thead>
+      <tr>
+        <th scope="col">{% if kind == "course" %}Ders{% else %}Öğrenci{% endif %}</th>
+        {% for p in pos %}
+          <th scope="col" tabindex="0" data-po-code="{{ p.po.code }}" data-po-desc="{{ p.po.description }}">{{ p.po.code }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <th scope="row">
+            {% if kind == "course" %}
+              <strong>{{ row.course.code }}</strong> <span>{{ row.course.title }} · {{ row.course.term }}</span>
+            {% else %}
+              <strong>{{ row.student.student_number|default:"—" }}</strong> <span>{{ row.student.display_name }}</span>
+            {% endif %}
+          </th>
+          {% for cell in row.cells %}
+            <td><span class="po-heat-cell po-heat-{{ cell.band }}">{% if cell.value is None %}—{% else %}{{ cell.value|floatformat:1 }}{% endif %}</span></td>
+          {% endfor %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="12" class="po-empty-note">Bu dönemde veri yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

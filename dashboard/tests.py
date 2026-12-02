@@ -368,3 +368,37 @@ class HeadHomeTests(TestCase):
         admin = User.objects.get(username="demo.yonetici")
         self.assertEqual(admin.role, User.Role.ADMIN)
         self.assertTrue(admin.is_staff)
+
+
+
+class HeadReportTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def test_head_sees_department_report(self):
+        self.client.force_login(User.objects.get(username="demo.bolum"))
+        response = self.client.get(reverse("dashboard:head_report"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["student_rows"]), 2)
+        self.assertEqual(len(response.context["course_rows"]), 1)
+        first_course = response.context["course_rows"][0]
+        self.assertEqual(len(first_course["cells"]), 11)
+        self.assertEqual(response.context["with_data_count"], 2)
+        self.assertContains(response, "2023001")
+
+    def test_term_filter_with_no_courses_is_empty(self):
+        self.client.force_login(User.objects.get(username="demo.bolum"))
+        response = self.client.get(reverse("dashboard:head_report"), {"term": "Bahar 2030"})
+        self.assertEqual(response.context["course_rows"], [])
+        self.assertIsNone(response.context["department_average"])
+
+    def test_heat_bands(self):
+        from dashboard.views import heat_band
+
+        self.assertEqual([heat_band(x) for x in [None, 40, 60, 80, 90]], [0, 1, 2, 3, 4])
+
+    def test_instructor_cannot_open_report(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:head_report"))
+        self.assertEqual(response.status_code, 403)
