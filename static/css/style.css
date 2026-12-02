@@ -1700,3 +1700,73 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
   .po-heat-cell { min-width: 40px; height: 26px; font-size: 10px; }
   .po-heat th, .po-heat td { padding: 3px 2px; }
 }
+
+/* =========================================================
+   Yönetim sayfaları: filtre çubuğu, kullanıcı tablosu, sayfalama
+   ========================================================= */
+.po-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1.1fr)) auto;
+  gap: 14px;
+  align-items: end;
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .po-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .po-filter-field.is-wide { grid-column: 1 / -1; }
+}
+.po-filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.po-filter-field > span:first-child { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--po-muted); }
+.po-filter input,
+.po-filter select,
+.po-form-grid input:not([type="checkbox"]),
+.po-form-grid select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--po-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--po-navy);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.po-filter select,
+.po-form-grid select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7385' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+.po-filter input:hover, .po-filter select:hover,
+.po-form-grid input:hover, .po-form-grid select:hover { border-color: #cfc9bc; }
+.po-filter input:focus, .po-filter select:focus,
+.po-form-grid input:focus, .po-form-grid select:focus { outline: none; border-color: var(--po-blue); box-shadow: 0 0 0 4px rgba(102, 130, 178, .2); }
+.po-filter-actions { display: flex; align-items: center; gap: 14px; height: 44px; }
+.po-field-error, .po-field-error .errorlist { margin: 0; padding: 0; list-style: none; font-size: 12px; font-weight: 600; color: #a1261b; }
+
+.po-list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 4px; border-top: 1px dashed var(--po-line); }
+.po-list-tools .po-card-sub { flex-basis: 100%; margin: 0; }
+.po-tool-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--po-navy-2); text-decoration: none; }
+.po-tool-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.po-tool-link svg { width: 16px; height: 16px; }
+
+.po-user-table td { vertical-align: middle; }
+.po-user-cell { display: inline-flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.po-user-cell > span:last-child { display: flex; flex-direction: column; }
+.po-user-cell strong { font-size: 14px; color: var(--po-navy); }
+.po-user-cell small { font-size: 12px; color: var(--po-muted); }
+.po-user-cell:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.po-role-chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.po-role-student { background: #e7eefb; color: #223569; }
+.po-role-instructor { background: #e8ecdf; color: #3b4a2b; }
+.po-role-head { background: #fdeee2; color: #8a3d06; }
+.po-role-admin { background: #1b2646; color: #fff; }
+.po-badge-off { background: #eceef2; color: var(--po-muted); }
+
+.po-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 6px; }
+.po-pagination-info { font-size: 13px; font-weight: 700; color: var(--po-muted); }

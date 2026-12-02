@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Kullanıcılar{% endblock %}
+
+{% block eyebrow %}Kullanıcı dizini{% if not can_manage and request.user.department_code %} · {{ request.user.department_code }}{% endif %}{% endblock %}
+{% block heading %}{% if can_manage %}Tüm kullanıcılar{% else %}Bölüm kullanıcıları{% endif %}{% endblock %}
+{% block lead %}{{ total_users }} eşleşen hesap{% endblock %}
+{% block hero_actions %}
+  {% if can_manage %}
+    <a class="po-btn po-btn-white" href="{% url 'accounts:audit_list' %}">İşlem kayıtları</a>
+    <a class="po-btn po-btn-orange" href="{% url 'accounts:user_create' %}">+ Yeni hesap</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="po-card po-fade">
+  <form method="get" class="po-filter" aria-label="Kullanıcı filtresi">
+    {% for field in search_form %}
+      <label class="po-filter-field{% if field.name == 'q' %} is-wide{% endif %}">
+        <span>{{ field.label }}</span>
+        {{ field }}
+        {% if field.errors %}<span class="po-field-error">{{ field.errors }}</span>{% endif %}
+      </label>
+    {% endfor %}
+    <div class="po-filter-actions">
+      <button class="po-btn po-btn-navy po-btn-sm" type="submit">Filtrele</button>
+      <a class="po-ulink-dark" href="{% url 'accounts:user_list' %}">Temizle</a>
+    </div>
+  </form>
+
+  <div class="po-list-tools">
+    <a class="po-tool-link" href="{% url 'accounts:user_export' %}?{{ request.GET.urlencode }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"></path><path d="m6 10 6 6 6-6"></path><path d="M4 20h16"></path></svg>
+      Filtrelenmiş listeyi CSV indir
+    </a>
+    {% if can_manage %}
+      <a class="po-tool-link" href="{% url 'accounts:user_import_template' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+        Hesap içe aktarım şablonunu indir
+      </a>
+      <p class="po-card-sub">Boş şablon öğrenci, öğretim elemanı ve bölüm başkanı hesaplarını hazırlamak içindir.
+        Doldurulan dosyayı içe aktarım komutunu çalıştıran ekip üyesine iletin. Parola sütunu eklemeyin.</p>
+    {% endif %}
+  </div>
+
+  <div class="po-table-wrap">
+    <table class="po-table po-user-table">
+      <thead>
+        <tr>
+          <th scope="col">Kullanıcı</th>
+          <th scope="col">Rol</th>
+          <th scope="col">Bölüm</th>
+          <th scope="col">Öğrenci no.</th>
+          <th scope="col">Durum</th>
+          <th scope="col"><span class="visually-hidden">İşlem</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for account in page_obj %}
+          <tr>
+            <td>
+              <a class="po-user-cell" href="{% url 'accounts:user_detail' account.pk %}">
+                <span class="po-avatar" aria-hidden="true">{{ account.display_name|first|upper }}</span>
+                <span><strong>{{ account.display_name }}</strong><small>@{{ account.username }}</small></span>
+              </a>
+            </td>
+            <td><span class="po-role-chip po-role-{{ account.role }}">{{ account.get_role_display }}</span></td>
+            <td>{{ account.department_code|default:"—" }}</td>
+            <td class="po-mono">{{ account.student_number|default:"—" }}</td>
+            <td>
+              {% if account.is_active %}<span class="po-badge po-badge-ok">Aktif</span>
+              {% else %}<span class="po-badge po-badge-off">Pasif</span>{% endif %}
+            </td>
+            <td class="text-end"><a class="po-ulink-dark" href="{% url 'accounts:user_detail' account.pk %}">Görüntüle →</a></td>
+          </tr>
+        {% empty %}
+          <tr><td class="po-empty-note" colspan="6">Arama ölçütlerine uyan kullanıcı bulunamadı.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% include "accounts/pagination.html" %}
+</section>
+{% endblock %}
