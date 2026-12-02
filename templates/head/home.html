@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Ana sayfa{% endblock %}
+
+{% block eyebrow %}Bölüm başkanı{% if request.user.department_code %} · {{ request.user.department_code }}{% endif %}{% endblock %}
+{% block heading %}Merhaba, {{ request.user.first_name|default:request.user.display_name }}{% endblock %}
+{% block lead %}{% if course_count %}Bölümde {{ course_count }} ders ve {{ student_count }} öğrenci var. {% endif %}Bugün neye bakmak istersin?{% endblock %}
+
+{% block content %}
+<div class="po-hub po-stagger">
+  <a class="po-hub-card" href="#">{# 2. adımda Bölüm Raporu sayfasına bağlanacak #}
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>
+    </span>
+    <h2>Bölüm Raporu</h2>
+    <p>Program çıktılarında bölümün, derslerin ve öğrencilerin durumu.</p>
+    <span class="po-hub-fact">{% if department_average is not None %}PO ortalaması {{ department_average|floatformat:1 }}{% if weakest %} · en düşük {{ weakest.po.code }}{% endif %}{% else %}Henüz veri yok{% endif %}</span>
+    <span class="po-hub-go">Raporu aç <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="{% url 'outcomes:po_list' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+    </span>
+    <h2>Program Çıktıları</h2>
+    <p>Bölümün program çıktılarını tanımla, açıklamalarını güncelle.</p>
+    <span class="po-hub-fact">{{ po_count }} program çıktısı</span>
+    <span class="po-hub-go">Düzenle <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="{% url 'accounts:user_list' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14.3c2 .8 3.5 2.9 3.5 5.7"></path></svg>
+    </span>
+    <h2>Kullanıcılar</h2>
+    <p>Bölümündeki öğrencileri ve öğretim elemanlarını gör.</p>
+    <span class="po-hub-fact">{{ roster_students }} öğrenci · {{ roster_instructors }} öğretim elemanı</span>
+    <span class="po-hub-go">Listeyi aç <span aria-hidden="true">→</span></span>
+  </a>
+</div>
+{% endblock %}

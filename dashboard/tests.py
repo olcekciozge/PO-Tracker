@@ -35,7 +35,7 @@ class LandingPageTests(TestCase):
         )
         self.client.force_login(user)
         response = self.client.get(reverse("dashboard:landing"))
-        self.assertRedirects(response, reverse("accounts:home"), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("dashboard:head_home"), fetch_redirect_response=False)
 
 
 class StudentProfileTests(TestCase):
@@ -337,3 +337,34 @@ class InstructorOutcomesTests(TestCase):
         self.client.force_login(User.objects.get(username="elif"))
         response = self.client.get(reverse("dashboard:instructor_outcomes"))
         self.assertEqual(response.status_code, 403)
+
+
+
+class HeadHomeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def test_head_sees_welcome_cards(self):
+        self.client.force_login(User.objects.get(username="demo.bolum"))
+        response = self.client.get(reverse("dashboard:head_home"))
+        self.assertContains(response, "Merhaba, Demo")
+        self.assertContains(response, reverse("outcomes:po_list"))
+        self.assertContains(response, reverse("accounts:user_list"))
+        self.assertEqual(response.context["student_count"], 2)
+        self.assertEqual(response.context["roster_students"], 2)
+
+    def test_logo_leads_head_to_welcome_page(self):
+        self.client.force_login(User.objects.get(username="demo.bolum"))
+        response = self.client.get(reverse("dashboard:landing"))
+        self.assertRedirects(response, reverse("dashboard:head_home"))
+
+    def test_instructor_cannot_open_head_welcome(self):
+        self.client.force_login(User.objects.get(username="demo.hoca"))
+        response = self.client.get(reverse("dashboard:head_home"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_demo_admin_is_platform_admin(self):
+        admin = User.objects.get(username="demo.yonetici")
+        self.assertEqual(admin.role, User.Role.ADMIN)
+        self.assertTrue(admin.is_staff)

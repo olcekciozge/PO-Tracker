@@ -23,15 +23,19 @@ PROGRAM_OUTCOMES = [
     "Mühendislik uygulamalarının sağlık, çevre, güvenlik ve hukuki etkileri",
 ]
 
-def demo_user(username, first_name, last_name, role, student_number=None):
+def demo_user(username, first_name, last_name, role, student_number=None, **extra):
+    """Demo hesabı oluşturur; eksik alanları (öğrenci no, bölüm kodu, yetki) tamamlar."""
     user, created = User.objects.get_or_create(
         username=username,
-        defaults={"first_name": first_name, "last_name": last_name, "role": role},
+        defaults={"first_name": first_name, "last_name": last_name, "role": role, **extra},
     )
     if created:
         user.set_password(DEMO_PASSWORD)
     if student_number and not user.student_number:
         user.student_number = student_number
+    for field, value in extra.items():
+        if not getattr(user, field):
+            setattr(user, field, value)
     user.save()
     return user
 
@@ -47,9 +51,11 @@ class Command(BaseCommand):
                 code=f"PO{number}", defaults={"description": description}
             )
 
-        instructor = demo_user("demo.hoca", "Demo", "Hoca", User.Role.INSTRUCTOR)
-        elif_ = demo_user("elif", "Elif", "Yılmaz", User.Role.STUDENT, "2023001")
-        can = demo_user("can", "Can", "Demir", User.Role.STUDENT, "2023002")
+        instructor = demo_user("demo.hoca", "Demo", "Hoca", User.Role.INSTRUCTOR, department_code="CSE")
+        elif_ = demo_user("elif", "Elif", "Yılmaz", User.Role.STUDENT, "2023001", department_code="CSE")
+        can = demo_user("can", "Can", "Demir", User.Role.STUDENT, "2023002", department_code="CSE")
+        demo_user("demo.bolum", "Demo", "Başkan", User.Role.HEAD, department_code="CSE")
+        demo_user("demo.yonetici", "Demo", "Yönetici", User.Role.ADMIN, is_staff=True)
 
         course, _ = Course.objects.get_or_create(
             code="CSE 311", term="Güz 2026",
@@ -94,5 +100,5 @@ class Command(BaseCommand):
                 )
 
         self.stdout.write(self.style.SUCCESS(
-            f"Demo verisi hazır. Giriş: elif / can / demo.hoca, parola: {DEMO_PASSWORD}"
+                        f"Demo verisi hazır. Giriş: elif / can / demo.hoca / demo.bolum / demo.yonetici, parola: {DEMO_PASSWORD}"
         ))

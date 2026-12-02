@@ -7,7 +7,9 @@ from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import redirect, render
 
+from accounts.selectors import role_totals_for
 from accounts.views import AccountLoginView
+from grades.reports import department_po_report
 from outcomes.models import ProgramOutcome
 
 from .forms import RoleLoginForm
@@ -61,6 +63,8 @@ def landing(request):
             return redirect("dashboard:student_home")
         if request.user.is_instructor:
             return redirect("dashboard:instructor_home")
+        if request.user.is_department_head:
+            return redirect("dashboard:head_home")
         return redirect("accounts:home")
     return render(request, "dashboard/landing.html")
 
@@ -194,4 +198,26 @@ def instructor_outcomes(request):
         "covered": covered,
         "uncovered": len(rows) - covered,
         "link_total": sum(len(row["links"]) for row in rows),
+    })
+
+# ---------------------------------------------------------------
+# Bölüm başkanı
+# ---------------------------------------------------------------
+@login_required
+def head_home(request):
+    """Bölüm başkanının giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    if not request.user.is_department_head:
+        raise PermissionDenied
+
+    report = department_po_report()
+    with_data = [item for item in report["po_averages"] if item["average"] is not None]
+    totals = role_totals_for(request.user)
+    return render(request, "head/home.html", {
+        "po_count": len(report["pos"]),
+        "course_count": len(report["courses"]),
+        "student_count": len(report["students"]),
+        "department_average": sum(item["average"] for item in with_data) / len(with_data) if with_data else None,
+        "weakest": min(with_data, key=lambda item: item["average"]) if with_data else None,
+        "roster_students": totals.get(User.Role.STUDENT, 0),
+        "roster_instructors": totals.get(User.Role.INSTRUCTOR, 0),
     })
