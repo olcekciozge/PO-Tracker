@@ -156,11 +156,11 @@ def student_grades_page(request):
     return render(request, "student/grades.html", {"courses": student_grades(request.user)})
 
 # ---------------------------------------------------------------
-# Öğretim elemanı
+# Öğretim üyesi
 # ---------------------------------------------------------------
 @login_required
 def instructor_home(request):
-    """Öğretim elemanının giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    """Öğretim üyesinin giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
     if not request.user.is_instructor:
         raise PermissionDenied
 
@@ -190,7 +190,7 @@ def instructor_course_list(request):
 
 @login_required
 def instructor_outcomes(request):
-    """Öğretim elemanı: derslerinin hangi program çıktılarına hangi LO'larla katkı verdiği."""
+    """Öğretim üyesi: derslerinin hangi program çıktılarına hangi LO'larla katkı verdiği."""
     if not request.user.is_instructor:
         raise PermissionDenied
 

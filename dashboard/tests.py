@@ -173,7 +173,7 @@ class RoleLoginTests(TestCase):
 
 
 class AcademicLoginTests(TestCase):
-    """Akademisyen sekmesi öğretim elemanı, bölüm başkanı ve yöneticiye ortak; öğrenciye kapalı."""
+    """Akademisyen sekmesi öğretim üyesi, bölüm başkanı ve yöneticiye ortak; öğrenciye kapalı."""
 
     def login(self, role, username):
         return self.client.post(
