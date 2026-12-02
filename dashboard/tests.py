@@ -402,3 +402,28 @@ class HeadReportTests(TestCase):
         self.client.force_login(User.objects.get(username="demo.hoca"))
         response = self.client.get(reverse("dashboard:head_report"))
         self.assertEqual(response.status_code, 403)
+
+
+
+class AdminHomeTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def test_admin_sees_welcome_cards(self):
+        self.client.force_login(User.objects.get(username="demo.yonetici"))
+        response = self.client.get(reverse("dashboard:admin_home"))
+        self.assertContains(response, "Merhaba, Demo")
+        self.assertContains(response, reverse("accounts:user_create"))
+        self.assertContains(response, reverse("accounts:audit_list"))
+        self.assertEqual(response.context["student_total"], 2)
+
+    def test_logo_leads_admin_to_welcome_page(self):
+        self.client.force_login(User.objects.get(username="demo.yonetici"))
+        response = self.client.get(reverse("dashboard:landing"))
+        self.assertRedirects(response, reverse("dashboard:admin_home"))
+
+    def test_head_cannot_open_admin_welcome(self):
+        self.client.force_login(User.objects.get(username="demo.bolum"))
+        response = self.client.get(reverse("dashboard:admin_home"))
+        self.assertEqual(response.status_code, 403)

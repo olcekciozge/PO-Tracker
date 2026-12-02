@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}İşlem kayıtları{% endblock %}
+
+{% block eyebrow %}Güvenlik ve izlenebilirlik{% endblock %}
+{% block heading %}Hesap işlem geçmişi{% endblock %}
+{% block lead %}{{ total_entries }} eşleşen kayıt · Parolalar, oturum anahtarları veya kişisel IP adresleri bu kayıtlara yazılmaz.{% endblock %}
+{% block hero_actions %}<a class="po-btn po-btn-white" href="{% url 'accounts:user_list' %}">Kullanıcılar</a>{% endblock %}
+
+{% block content %}
+<section class="po-card po-fade">
+  {% if scoped_target %}
+    <div class="po-scope">
+      <span>Seçili hesap:</span>
+      <a class="po-ulink-dark" href="{% url 'accounts:user_detail' scoped_target.pk %}">{{ scoped_target.display_name }}</a>
+      <a class="po-scope-clear" href="{% querystring target_id=None page=None %}">Hesap filtresini kaldır ×</a>
+    </div>
+  {% endif %}
+
+  <form class="po-filter" method="get" aria-label="İşlem kaydı filtresi">
+    {% if search_form.non_field_errors %}
+      <div class="po-alert po-alert-danger" role="alert">{{ search_form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in search_form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in search_form.visible_fields %}
+      <label class="po-filter-field{% if forloop.first %} is-wide{% endif %}">
+        <span>{{ field.label }}</span>
+        {{ field }}
+        {% for error in field.errors %}<span class="po-field-error">{{ error }}</span>{% endfor %}
+      </label>
+    {% endfor %}
+    <div class="po-filter-actions">
+      <button class="po-btn po-btn-navy po-btn-sm" type="submit">Filtrele</button>
+      <a class="po-ulink-dark" href="{% url 'accounts:audit_list' %}">Temizle</a>
+    </div>
+  </form>
+
+  <div class="po-list-tools">
+    <a class="po-tool-link" href="{% url 'accounts:audit_export' %}{% querystring page=None %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"></path><path d="m6 10 6 6 6-6"></path><path d="M4 20h16"></path></svg>
+      Filtrelenmiş kayıtları CSV indir
+    </a>
+  </div>
+
+  {% include "accounts/audit_table.html" with entries=page_obj %}
+  {% include "accounts/pagination.html" %}
+</section>
+{% endblock %}

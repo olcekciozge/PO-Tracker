@@ -27,4 +27,5 @@ urlpatterns = [
 
     path("bolum/", views.head_home, name="head_home"),
     path("bolum/rapor/", views.head_report, name="head_report"),
+    path("yonetim/", views.admin_home, name="admin_home"),
 ]
