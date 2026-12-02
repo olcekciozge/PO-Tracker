@@ -7,7 +7,8 @@ from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import redirect, render
 
-from accounts.selectors import role_totals_for
+from accounts.permissions import is_platform_admin
+from accounts.selectors import audit_entries_for, role_totals_for
 from accounts.views import AccountLoginView
 from grades.reports import department_po_report
 from outcomes.models import ProgramOutcome
@@ -65,6 +66,8 @@ def landing(request):
             return redirect("dashboard:instructor_home")
         if request.user.is_department_head:
             return redirect("dashboard:head_home")
+        if is_platform_admin(request.user):
+            return redirect("dashboard:admin_home")
         return redirect("accounts:home")
     return render(request, "dashboard/landing.html")
 
@@ -264,4 +267,22 @@ def head_report(request):
         "department_average": sum(item["score"] for item in with_data) / len(with_data) if with_data else None,
         "with_data_count": len(with_data),
         "weakest": min(with_data, key=lambda item: item["score"]) if with_data else None,
+    })
+
+
+# ---------------------------------------------------------------
+# Yönetici
+# ---------------------------------------------------------------
+@login_required
+def admin_home(request):
+    """Yöneticinin giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    if not is_platform_admin(request.user):
+        raise PermissionDenied
+
+    totals = role_totals_for(request.user)
+    return render(request, "admin_panel/home.html", {
+        "user_total": sum(totals.values()),
+        "student_total": totals.get(User.Role.STUDENT, 0),
+        "academic_total": totals.get(User.Role.INSTRUCTOR, 0) + totals.get(User.Role.HEAD, 0),
+        "audit_total": audit_entries_for(request.user, {}).count(),
     })

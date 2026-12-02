@@ -1716,7 +1716,7 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
   .po-filter-field.is-wide { grid-column: 1 / -1; }
 }
 .po-filter-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
-.po-filter-field > span:first-child { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--po-muted); }
+.po-filter-field > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--po-muted); }
 .po-filter input,
 .po-filter select,
 .po-form-grid input:not([type="checkbox"]),
@@ -1797,3 +1797,9 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 .po-form-grid .is-check input { width: 18px; height: 18px; accent-color: var(--po-navy-2); }
 .po-help-text { font-size: 12px; line-height: 1.5; color: var(--po-muted); }
 .po-help-text ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* İşlem kayıtları: seçili hesap şeridi */
+.po-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-radius: 14px; background: var(--po-tint); font-size: 13px; color: var(--po-muted); }
+.po-scope-clear { margin-left: auto; font-size: 12px; font-weight: 800; color: #8a3d06; text-decoration: none; }
+.po-scope-clear:hover { text-decoration: underline; }
+.po-filter .po-alert { grid-column: 1 / -1; }

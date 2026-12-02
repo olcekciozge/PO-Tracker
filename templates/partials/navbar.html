@@ -30,6 +30,9 @@
           {% if request.user.is_superuser or request.user.role == "admin" and request.user.is_staff or request.user.is_department_head and request.user.department_code %}
             <a class="po-nav-link" href="{% url 'accounts:user_list' %}" aria-current="{% if url_name == 'user_list' %}page{% else %}false{% endif %}">Kullanıcılar</a>
           {% endif %}
+          {% if request.user.is_superuser or request.user.role == "admin" and request.user.is_staff %}
+            <a class="po-nav-link" href="{% url 'accounts:audit_list' %}" aria-current="{% if url_name == 'audit_list' %}page{% else %}false{% endif %}">İşlem Kayıtları</a>
+          {% endif %}
           {% if request.user.is_superuser %}
             <a class="po-nav-link" href="{% url 'admin:index' %}">Yönetim Paneli</a>
           {% endif %}
