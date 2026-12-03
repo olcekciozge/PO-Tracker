@@ -29,7 +29,7 @@ class User(AbstractUser):
     class Role(models.TextChoices):
         ADMIN = "admin", "Admin"
         HEAD = "head", "Bölüm Başkanı"
-        INSTRUCTOR = "instructor", "Öğretim Elemanı"
+        INSTRUCTOR = "instructor", "Öğretim Üyesi"
         STUDENT = "student", "Öğrenci"
 
     role = models.CharField(
@@ -93,7 +93,7 @@ class User(AbstractUser):
 
     @property
     def is_instructor(self):
-        return self.role == self.Role.INSTRUCTOR
+        return self.role in (self.Role.INSTRUCTOR, self.Role.HEAD)
 
     @property
     def is_student(self):

@@ -1,19 +1,24 @@
+import io
+import tempfile
+from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied
+from django.core.management import CommandError, call_command
 from django.db.models import Count
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.permissions import is_platform_admin
 from accounts.selectors import audit_entries_for, role_totals_for
 from accounts.views import AccountLoginView
+from courses.models import Course
 from grades.reports import department_po_report
 from outcomes.models import ProgramOutcome
 
-from .forms import RoleLoginForm
+from .forms import AccountImportForm, AssignTeacherForm, CourseForm, RoleLoginForm
 from .selectors import instructor_courses, instructor_po_coverage, student_grades, student_po_profile
 
 User = get_user_model()
@@ -62,10 +67,10 @@ def landing(request):
     if request.user.is_authenticated:
         if request.user.is_student:
             return redirect("dashboard:student_home")
-        if request.user.is_instructor:
-            return redirect("dashboard:instructor_home")
         if request.user.is_department_head:
             return redirect("dashboard:head_home")
+        if request.user.is_instructor:
+            return redirect("dashboard:instructor_home")
         if is_platform_admin(request.user):
             return redirect("dashboard:admin_home")
         return redirect("accounts:home")
@@ -156,11 +161,11 @@ def student_grades_page(request):
     return render(request, "student/grades.html", {"courses": student_grades(request.user)})
 
 # ---------------------------------------------------------------
-# Öğretim elemanı
+# Öğretim üyesi
 # ---------------------------------------------------------------
 @login_required
 def instructor_home(request):
-    """Öğretim elemanının giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    """Öğretim üyesinin giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
     if not request.user.is_instructor:
         raise PermissionDenied
 
@@ -190,7 +195,7 @@ def instructor_course_list(request):
 
 @login_required
 def instructor_outcomes(request):
-    """Öğretim elemanı: derslerinin hangi program çıktılarına hangi LO'larla katkı verdiği."""
+    """Öğretim üyesi: derslerinin hangi program çıktılarına hangi LO'larla katkı verdiği."""
     if not request.user.is_instructor:
         raise PermissionDenied
 
@@ -208,7 +213,7 @@ def instructor_outcomes(request):
 # ---------------------------------------------------------------
 @login_required
 def head_home(request):
-    """Bölüm başkanının giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    """Bölüm başkanının giriş sonrası karşılama sayfası: sayfalarına giden beş büyük kart."""
     if not request.user.is_department_head:
         raise PermissionDenied
 
@@ -223,6 +228,7 @@ def head_home(request):
         "weakest": min(with_data, key=lambda item: item["average"]) if with_data else None,
         "roster_students": totals.get(User.Role.STUDENT, 0),
         "roster_instructors": totals.get(User.Role.INSTRUCTOR, 0),
+        "my_course_count": len(instructor_courses(request.user)),
     })
 
 
@@ -275,7 +281,7 @@ def head_report(request):
 # ---------------------------------------------------------------
 @login_required
 def admin_home(request):
-    """Yöneticinin giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    """Yöneticinin giriş sonrası karşılama sayfası: sayfalarına giden altı büyük kart."""
     if not is_platform_admin(request.user):
         raise PermissionDenied
 
@@ -285,4 +291,82 @@ def admin_home(request):
         "student_total": totals.get(User.Role.STUDENT, 0),
         "academic_total": totals.get(User.Role.INSTRUCTOR, 0) + totals.get(User.Role.HEAD, 0),
         "audit_total": audit_entries_for(request.user, {}).count(),
+        "course_total": Course.objects.count(),
     })
+
+
+
+def read_uploaded_csv(upload):
+    """Excel'den gelen CSV'yi UTF-8 metne ve ayıraca çevirir (Türkçe Excel ; ve Windows-1254 kullanabilir)."""
+    raw = upload.read()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1254")
+    first_line = text.splitlines()[0] if text else ""
+    delimiter = ";" if first_line.count(";") > first_line.count(",") else ","
+    return text, delimiter
+
+
+@login_required
+def admin_import(request):
+    """Yönetici: import_accounts komutunu web'den çalıştırır (önce kontrol, sonra ekleme)."""
+    if not is_platform_admin(request.user):
+        raise PermissionDenied
+
+    form = AccountImportForm(request.POST or None, request.FILES or None)
+    errors = []
+    if request.method == "POST" and form.is_valid():
+        text, delimiter = read_uploaded_csv(form.cleaned_data["file"])
+        check_only = request.POST.get("mode") != "import"
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "hesaplar.csv"
+            path.write_text(text, encoding="utf-8")
+            try:
+                call_command(
+                    "import_accounts", str(path), delimiter=delimiter, dry_run=check_only,
+                    update_existing=form.cleaned_data["update_existing"], stdout=out, stderr=err,
+                )
+            except CommandError as exc:
+                errors = [line for line in err.getvalue().splitlines() if line.strip()]
+                messages.error(request, str(exc))
+            else:
+                if check_only:
+                    messages.info(request, "Kontrol tamam: " + out.getvalue().strip().removeprefix("DRY RUN: "))
+                else:
+                    messages.success(request, out.getvalue().strip())
+                    return redirect("accounts:user_list")
+
+    return render(request, "admin_panel/import.html", {"form": form, "errors": errors})
+
+
+@login_required
+def admin_courses(request):
+    """Yönetici: ders açar, derse öğretim üyesi ya da bölüm başkanı atar."""
+    if not is_platform_admin(request.user):
+        raise PermissionDenied
+
+    form = CourseForm(request.POST if "create_course" in request.POST else None)
+    if form.is_bound and form.is_valid():
+        course = form.save()
+        messages.success(request, f"{course.code} ({course.term}) açıldı, {course.instructor.display_name} atandı.")
+        return redirect("dashboard:admin_courses")
+
+    if "assign_teacher" in request.POST:
+        course = get_object_or_404(Course, pk=request.POST.get("course"))
+        assign = AssignTeacherForm(request.POST, instance=course, prefix=f"c{course.pk}")
+        if assign.is_valid():
+            assign.save()
+            messages.success(request, f"{course.code} dersine {course.instructor.display_name} atandı.")
+        else:
+            messages.error(request, "Dersi veren kişi değiştirilemedi.")
+        return redirect("dashboard:admin_courses")
+
+    courses = (
+        Course.objects.select_related("instructor")
+        .annotate(student_count=Count("enrollments", distinct=True))
+        .order_by("-term", "code")
+    )
+    rows = [{"course": course, "form": AssignTeacherForm(instance=course, prefix=f"c{course.pk}")} for course in courses]
+    return render(request, "admin_panel/courses.html", {"form": form, "rows": rows})

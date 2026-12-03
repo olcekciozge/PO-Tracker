@@ -3,7 +3,7 @@
 
 {% block eyebrow %}Bölüm başkanı{% if request.user.department_code %} · {{ request.user.department_code }}{% endif %}{% endblock %}
 {% block heading %}Program Çıktıları{% endblock %}
-{% block lead %}Bölümün program çıktıları (PO). Öğretim elemanları derslerinin LO'larını bu listeye bağlar.{% endblock %}
+{% block lead %}Bölümün program çıktıları (PO). Öğretim üyeleri derslerinin LO'larını bu listeye bağlar.{% endblock %}
 {% block hero_actions %}<a class="po-btn po-btn-white" href="{% url 'dashboard:head_report' %}">Bölüm Raporu →</a>{% endblock %}
 
 {% block content %}

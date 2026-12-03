@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Dersler{% endblock %}
+
+{% block eyebrow %}Yönetim · Dersler{% endblock %}
+{% block heading %}Dersler{% endblock %}
+{% block lead %}{{ rows|length }} ders. Yeni ders açın ve dersi verecek öğretim üyesini ya da bölüm başkanını atayın; LO'ları ve notları dersi veren kişi girer.{% endblock %}
+
+{% block content %}
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>Yeni ders aç</h2>
+      <p class="po-card-sub">Aynı ders kodu aynı dönemde bir kez açılabilir.</p>
+    </div>
+  </div>
+  <form method="post" class="po-setup-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="po-alert po-alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="po-course-form">
+      {% for field in form %}
+        <label class="po-filter-field">
+          <span>{{ field.label }}</span>
+          {{ field }}
+          {% for error in field.errors %}<span class="po-field-error">{{ error }}</span>{% endfor %}
+        </label>
+      {% endfor %}
+      <div class="po-filter-actions">
+        <button type="submit" name="create_course" class="po-btn po-btn-orange">Dersi aç</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<section class="po-card po-fade">
+  <div class="po-card-head">
+    <div>
+      <h2>Tüm dersler</h2>
+      <p class="po-card-sub">Dersi veren kişiyi değiştirmek için listeden seçip kaydedin.</p>
+    </div>
+  </div>
+  <div class="po-table-wrap">
+    <table class="po-table po-user-table">
+      <thead>
+        <tr>
+          <th scope="col">Ders</th>
+          <th scope="col">Dönem</th>
+          <th scope="col">Öğrenci</th>
+          <th scope="col">Dersi veren</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td class="po-nowrap"><strong>{{ row.course.code }}</strong><br><span class="po-muted">{{ row.course.title }}</span></td>
+            <td>{{ row.course.term }}</td>
+            <td>{{ row.course.student_count }}</td>
+            <td>
+              <form method="post" class="po-assign">
+                {% csrf_token %}
+                <input type="hidden" name="course" value="{{ row.course.pk }}">
+                <label class="po-assign-field">
+                  <span class="visually-hidden">{{ row.course.code }} dersini veren</span>
+                  {{ row.form.instructor }}
+                </label>
+                <button type="submit" name="assign_teacher" class="po-btn po-btn-white po-btn-sm">Kaydet</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td class="po-empty-note" colspan="4">Henüz ders açılmadı.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1803,3 +1803,37 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 .po-scope-clear { margin-left: auto; font-size: 12px; font-weight: 800; color: #8a3d06; text-decoration: none; }
 .po-scope-clear:hover { text-decoration: underline; }
 .po-filter .po-alert { grid-column: 1 / -1; }
+
+
+/* Toplu hesap ekleme */
+.po-check { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; color: var(--po-navy); cursor: pointer; }
+.po-check input { width: 16px; height: 16px; accent-color: var(--po-navy-2); }
+.po-import-errors { border-color: #f0c9c3; }
+.po-import-errors ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: #a1261b; }
+
+/* Bölüm başkanı karşılama: beş kart, üstte 3 altta 2 */
+.po-hub.po-hub-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.po-hub.po-hub-5 > * { grid-column: span 2; }
+.po-hub.po-hub-5 > :nth-child(n+4) { grid-column: span 3; }
+.po-hub.po-hub-5 .po-hub-card { min-height: 260px; }
+@media (max-width: 900px) {
+  .po-hub.po-hub-5 { grid-template-columns: 1fr; }
+  .po-hub.po-hub-5 > *,
+  .po-hub.po-hub-5 > :nth-child(n+4) { grid-column: auto; }
+}
+
+/* Yönetici: dersler */
+.po-course-form { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, 1.3fr) auto; gap: 14px; align-items: end; }
+@media (max-width: 960px) {
+  .po-course-form { grid-template-columns: 1fr 1fr; }
+}
+.po-course-form input,
+.po-course-form select,
+.po-assign-field select { box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--po-line); border-radius: 12px; background: #fff; color: var(--po-navy); font-family: inherit; font-size: 14px; font-weight: 600; }
+.po-course-form input:focus,
+.po-course-form select:focus,
+.po-assign-field select:focus { outline: none; border-color: var(--po-blue); box-shadow: 0 0 0 4px rgba(102, 130, 178, .2); }
+.po-assign { display: flex; align-items: center; gap: 8px; margin: 0; }
+.po-assign-field { display: block; min-width: 240px; margin: 0; }
+.po-assign-field select { height: 40px; }
+.po-nowrap { white-space: nowrap; }

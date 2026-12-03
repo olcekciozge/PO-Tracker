@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Ana sayfa{% endblock %}
 
-{% block eyebrow %}Öğretim elemanı{% if request.user.department_code %} · {{ request.user.department_code }}{% endif %}{% endblock %}
+{% block eyebrow %}Öğretim üyesi{% if request.user.department_code %} · {{ request.user.department_code }}{% endif %}{% endblock %}
 {% block heading %}Merhaba, {{ request.user.first_name|default:request.user.display_name }}{% endblock %}
 {% block lead %}{% if course_count %}{{ course_count }} dersin ve {{ student_total }} öğrencin var. {% endif %}Bugün ne yapmak istersin?{% endblock %}
 

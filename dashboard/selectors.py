@@ -64,7 +64,7 @@ def student_po_profile(student, term=None):
 
 
 def instructor_courses(instructor):
-    """Eğitmenin dersleri: sayılar, girilen notlar ve kurulum kontrol listesi."""
+    """Öğretim üyesinin dersleri: sayılar, girilen notlar ve kurulum kontrol listesi."""
     courses = list(
         Course.objects.filter(instructor=instructor)
         .annotate(
@@ -176,9 +176,9 @@ def student_grades(student):
 
 
 def instructor_po_coverage(instructor):
-    """Her PO için: öğretim elemanının hangi ders ve LO'larla katkı verdiği ve öğrencilerinin o PO'daki ortalaması.
+    """Her PO için: öğretim üyesinin hangi ders ve LO'larla katkı verdiği ve öğrencilerinin o PO'daki ortalaması.
 
-    Ortalama yalnızca bu öğretim elemanının derslerindeki notlardan hesaplanır.
+    Ortalama yalnızca bu öğretim üyesinin derslerindeki notlardan hesaplanır.
     """
     courses = list(Course.objects.filter(instructor=instructor))
     links = list(LOPO.objects.filter(lo__course__in=courses).select_related("lo", "lo__course"))

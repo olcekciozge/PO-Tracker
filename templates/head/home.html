@@ -6,8 +6,18 @@
 {% block lead %}{% if course_count %}Bölümde {{ course_count }} ders ve {{ student_count }} öğrenci var. {% endif %}Bugün neye bakmak istersin?{% endblock %}
 
 {% block content %}
-<div class="po-hub po-stagger">
-    <a class="po-hub-card" href="{% url 'dashboard:head_report' %}">
+<div class="po-hub po-hub-5 po-stagger">
+  <a class="po-hub-card" href="{% url 'dashboard:instructor_courses' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"></path><path d="M4 21V5"></path><path d="M9 8h6"></path></svg>
+    </span>
+    <h2>Derslerim</h2>
+    <p>Verdiğin derslerin LO'larını, ağırlıklarını ve notlarını gir.</p>
+    <span class="po-hub-fact">{% if my_course_count %}{{ my_course_count }} ders{% else %}Atanmış ders yok{% endif %}</span>
+    <span class="po-hub-go">Derslere git <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="{% url 'dashboard:head_report' %}">
     <span class="po-hub-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>
     </span>
@@ -32,9 +42,19 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14.3c2 .8 3.5 2.9 3.5 5.7"></path></svg>
     </span>
     <h2>Kullanıcılar</h2>
-    <p>Bölümündeki öğrencileri ve öğretim elemanlarını gör.</p>
-    <span class="po-hub-fact">{{ roster_students }} öğrenci · {{ roster_instructors }} öğretim elemanı</span>
+    <p>Bölümündeki öğrencileri ve öğretim üyelerini gör.</p>
+    <span class="po-hub-fact">{{ roster_students }} öğrenci · {{ roster_instructors }} öğretim üyesi</span>
     <span class="po-hub-go">Listeyi aç <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="{% url 'accounts:profile' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-7 8-7s8 3 8 7"></path></svg>
+    </span>
+    <h2>Profilim</h2>
+    <p>Ad, soyad ve e-posta bilgilerini güncelle, parolanı değiştir.</p>
+    <span class="po-hub-fact">@{{ request.user.username }}</span>
+    <span class="po-hub-go">Ayarlar <span aria-hidden="true">→</span></span>
   </a>
 </div>
 {% endblock %}

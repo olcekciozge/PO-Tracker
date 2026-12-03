@@ -173,7 +173,7 @@ class RoleLoginTests(TestCase):
 
 
 class AcademicLoginTests(TestCase):
-    """Akademisyen sekmesi öğretim elemanı, bölüm başkanı ve yöneticiye ortak; öğrenciye kapalı."""
+    """Akademisyen sekmesi öğretim üyesi, bölüm başkanı ve yöneticiye ortak; öğrenciye kapalı."""
 
     def login(self, role, username):
         return self.client.post(
@@ -427,3 +427,134 @@ class AdminHomeTests(TestCase):
         self.client.force_login(User.objects.get(username="demo.bolum"))
         response = self.client.get(reverse("dashboard:admin_home"))
         self.assertEqual(response.status_code, 403)
+
+
+
+class AdminImportTests(TestCase):
+    """Yönetici sayfasından CSV ile toplu hesap ekleme."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def upload(self, content, mode="import", encoding="utf-8"):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(User.objects.get(username="demo.yonetici"))
+        file = SimpleUploadedFile("hesaplar.csv", content.encode(encoding), content_type="text/csv")
+        return self.client.post(reverse("dashboard:admin_import"), {"file": file, "mode": mode})
+
+    def test_valid_file_creates_accounts(self):
+        response = self.upload("username,role,first_name,department_code\nyeni1,student,Ayşe,CSE\nyeni2,instructor,Ali,CSE\n")
+        self.assertRedirects(response, reverse("accounts:user_list"))
+        self.assertEqual(User.objects.get(username="yeni1").role, User.Role.STUDENT)
+        self.assertFalse(User.objects.get(username="yeni2").has_usable_password())
+
+    def test_check_mode_writes_nothing(self):
+        response = self.upload("username,role\nyeni3,student\n", mode="check")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username="yeni3").exists())
+
+    def test_one_bad_row_adds_no_accounts(self):
+        response = self.upload("username,role\nyeni4,student\nyeni5,admin\n")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username__in=["yeni4", "yeni5"]).exists())
+        self.assertTrue(response.context["errors"])
+
+    def test_turkish_excel_csv_with_semicolons(self):
+        self.upload("username;role;first_name\nyeni6;student;Şule\n", encoding="cp1254")
+        self.assertEqual(User.objects.get(username="yeni6").first_name, "Şule")
+
+    def test_head_cannot_import(self):
+        self.client.force_login(User.objects.get(username="demo.bolum"))
+        response = self.client.get(reverse("dashboard:admin_import"))
+        self.assertEqual(response.status_code, 403)
+
+
+class HeadTeachesTests(TestCase):
+    """Bölüm başkanı da ders verebilir: kendi dersini öğretim üyesi gibi yönetir."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+        cls.head = User.objects.get(username="demo.bolum")
+        cls.course = Course.objects.create(code="CSE 499", title="Bitirme Projesi", term="Güz 2026", instructor=cls.head)
+
+    def setUp(self):
+        self.client.force_login(self.head)
+
+    def test_head_still_lands_on_head_home(self):
+        response = self.client.get(reverse("dashboard:landing"))
+        self.assertRedirects(response, reverse("dashboard:head_home"))
+
+    def test_head_home_links_to_my_courses(self):
+        response = self.client.get(reverse("dashboard:head_home"))
+        self.assertContains(response, reverse("dashboard:instructor_courses"))
+        self.assertEqual(response.context["my_course_count"], 1)
+
+    def test_head_sees_and_sets_up_own_course(self):
+        self.assertContains(self.client.get(reverse("dashboard:instructor_courses")), "CSE 499")
+        self.assertEqual(self.client.get(reverse("courses:setup", args=[self.course.id])).status_code, 200)
+
+    def test_head_cannot_open_someone_elses_course(self):
+        other = Course.objects.exclude(pk=self.course.pk).first()
+        self.assertEqual(self.client.get(reverse("courses:setup", args=[other.id])).status_code, 404)
+
+
+class AdminCoursesTests(TestCase):
+    """Yönetici: ders açma ve dersi verecek kişiyi atama."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+        cls.second = User.objects.create_user(username="hoca2", password="x-pass-123", role=User.Role.INSTRUCTOR)
+
+    def setUp(self):
+        self.client.force_login(User.objects.get(username="demo.yonetici"))
+
+    def test_admin_home_links_to_courses(self):
+        self.assertContains(self.client.get(reverse("dashboard:admin_home")), reverse("dashboard:admin_courses"))
+
+    def test_admin_opens_course(self):
+        response = self.client.post(reverse("dashboard:admin_courses"), {
+            "create_course": "", "code": "CSE 321", "title": "Data Systems", "term": "Güz 2026",
+            "instructor": self.second.pk,
+        })
+        self.assertRedirects(response, reverse("dashboard:admin_courses"))
+        self.assertEqual(Course.objects.get(code="CSE 321").instructor, self.second)
+
+    def test_head_can_be_assigned(self):
+        head = User.objects.get(username="demo.bolum")
+        self.client.post(reverse("dashboard:admin_courses"), {
+            "create_course": "", "code": "CSE 499", "title": "Bitirme", "term": "Güz 2026", "instructor": head.pk,
+        })
+        self.assertEqual(Course.objects.get(code="CSE 499").instructor, head)
+
+    def test_same_code_and_term_is_rejected(self):
+        existing = Course.objects.first()
+        response = self.client.post(reverse("dashboard:admin_courses"), {
+            "create_course": "", "code": existing.code, "title": "Tekrar", "term": existing.term,
+            "instructor": self.second.pk,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Course.objects.filter(code=existing.code, term=existing.term).count(), 1)
+
+    def test_admin_reassigns_teacher(self):
+        course = Course.objects.first()
+        self.client.post(reverse("dashboard:admin_courses"), {
+            "assign_teacher": "", "course": course.pk, f"c{course.pk}-instructor": self.second.pk,
+        })
+        course.refresh_from_db()
+        self.assertEqual(course.instructor, self.second)
+
+    def test_student_cannot_be_assigned(self):
+        student = User.objects.get(username="elif")
+        response = self.client.post(reverse("dashboard:admin_courses"), {
+            "create_course": "", "code": "CSE 999", "title": "X", "term": "Güz 2026", "instructor": student.pk,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Course.objects.filter(code="CSE 999").exists())
+
+    def test_head_cannot_open_courses_page(self):
+        self.client.force_login(User.objects.get(username="demo.bolum"))
+        self.assertEqual(self.client.get(reverse("dashboard:admin_courses")).status_code, 403)

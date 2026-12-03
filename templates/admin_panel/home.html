@@ -22,9 +22,29 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"></circle><path d="M2 21c0-4 3.6-7 8-7"></path><path d="M19 14v6"></path><path d="M16 17h6"></path></svg>
     </span>
     <h2>Yeni Hesap</h2>
-    <p>Öğrenci, öğretim elemanı veya bölüm başkanı hesabı aç.</p>
+    <p>Öğrenci, öğretim üyesi veya bölüm başkanı hesabı aç.</p>
     <span class="po-hub-fact">Rol, bölüm ve öğrenci numarasıyla</span>
     <span class="po-hub-go">Hesap oluştur <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="{% url 'dashboard:admin_import' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M12 18v-6"></path><path d="m9 15 3-3 3 3"></path></svg>
+    </span>
+    <h2>Toplu Hesap Ekle</h2>
+    <p>Excel'den kaydedilen CSV dosyasıyla birçok hesabı tek seferde aç.</p>
+    <span class="po-hub-fact">Önce kontrol, sonra ekleme</span>
+    <span class="po-hub-go">Dosya yükle <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="{% url 'dashboard:admin_courses' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"></path><path d="M4 21V5"></path><path d="M9 8h6"></path></svg>
+    </span>
+    <h2>Dersler</h2>
+    <p>Yeni ders aç, derse öğretim üyesi ya da bölüm başkanı ata.</p>
+    <span class="po-hub-fact">{{ course_total }} ders</span>
+    <span class="po-hub-go">Derslere git <span aria-hidden="true">→</span></span>
   </a>
 
   <a class="po-hub-card" href="{% url 'accounts:audit_list' %}">
@@ -35,6 +55,16 @@
     <p>Hesap açma, rol değişikliği, pasifleştirme ve parola kayıtları.</p>
     <span class="po-hub-fact">{{ audit_total }} kayıt</span>
     <span class="po-hub-go">Kayıtları incele <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="po-hub-card" href="{% url 'accounts:profile' %}">
+    <span class="po-hub-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-7 8-7s8 3 8 7"></path></svg>
+    </span>
+    <h2>Profilim</h2>
+    <p>Ad, soyad ve e-posta bilgilerini güncelle, parolanı değiştir.</p>
+    <span class="po-hub-fact">@{{ request.user.username }}</span>
+    <span class="po-hub-go">Ayarlar <span aria-hidden="true">→</span></span>
   </a>
 </div>
 {% endblock %}
