@@ -9,15 +9,16 @@ from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied
 from django.core.management import CommandError, call_command
 from django.db.models import Count
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.permissions import is_platform_admin
 from accounts.selectors import audit_entries_for, role_totals_for
 from accounts.views import AccountLoginView
+from courses.models import Course
 from grades.reports import department_po_report
 from outcomes.models import ProgramOutcome
 
-from .forms import AccountImportForm, RoleLoginForm
+from .forms import AccountImportForm, AssignTeacherForm, CourseForm, RoleLoginForm
 from .selectors import instructor_courses, instructor_po_coverage, student_grades, student_po_profile
 
 User = get_user_model()
@@ -280,7 +281,7 @@ def head_report(request):
 # ---------------------------------------------------------------
 @login_required
 def admin_home(request):
-    """Yöneticinin giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    """Yöneticinin giriş sonrası karşılama sayfası: sayfalarına giden altı büyük kart."""
     if not is_platform_admin(request.user):
         raise PermissionDenied
 
@@ -290,6 +291,7 @@ def admin_home(request):
         "student_total": totals.get(User.Role.STUDENT, 0),
         "academic_total": totals.get(User.Role.INSTRUCTOR, 0) + totals.get(User.Role.HEAD, 0),
         "audit_total": audit_entries_for(request.user, {}).count(),
+        "course_total": Course.objects.count(),
     })
 
 
@@ -337,3 +339,34 @@ def admin_import(request):
                     return redirect("accounts:user_list")
 
     return render(request, "admin_panel/import.html", {"form": form, "errors": errors})
+
+
+@login_required
+def admin_courses(request):
+    """Yönetici: ders açar, derse öğretim üyesi ya da bölüm başkanı atar."""
+    if not is_platform_admin(request.user):
+        raise PermissionDenied
+
+    form = CourseForm(request.POST if "create_course" in request.POST else None)
+    if form.is_bound and form.is_valid():
+        course = form.save()
+        messages.success(request, f"{course.code} ({course.term}) açıldı, {course.instructor.display_name} atandı.")
+        return redirect("dashboard:admin_courses")
+
+    if "assign_teacher" in request.POST:
+        course = get_object_or_404(Course, pk=request.POST.get("course"))
+        assign = AssignTeacherForm(request.POST, instance=course, prefix=f"c{course.pk}")
+        if assign.is_valid():
+            assign.save()
+            messages.success(request, f"{course.code} dersine {course.instructor.display_name} atandı.")
+        else:
+            messages.error(request, "Dersi veren kişi değiştirilemedi.")
+        return redirect("dashboard:admin_courses")
+
+    courses = (
+        Course.objects.select_related("instructor")
+        .annotate(student_count=Count("enrollments", distinct=True))
+        .order_by("-term", "code")
+    )
+    rows = [{"course": course, "form": AssignTeacherForm(instance=course, prefix=f"c{course.pk}")} for course in courses]
+    return render(request, "admin_panel/courses.html", {"form": form, "rows": rows})

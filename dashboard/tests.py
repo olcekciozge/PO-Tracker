@@ -499,3 +499,62 @@ class HeadTeachesTests(TestCase):
     def test_head_cannot_open_someone_elses_course(self):
         other = Course.objects.exclude(pk=self.course.pk).first()
         self.assertEqual(self.client.get(reverse("courses:setup", args=[other.id])).status_code, 404)
+
+
+class AdminCoursesTests(TestCase):
+    """Yönetici: ders açma ve dersi verecek kişiyi atama."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+        cls.second = User.objects.create_user(username="hoca2", password="x-pass-123", role=User.Role.INSTRUCTOR)
+
+    def setUp(self):
+        self.client.force_login(User.objects.get(username="demo.yonetici"))
+
+    def test_admin_home_links_to_courses(self):
+        self.assertContains(self.client.get(reverse("dashboard:admin_home")), reverse("dashboard:admin_courses"))
+
+    def test_admin_opens_course(self):
+        response = self.client.post(reverse("dashboard:admin_courses"), {
+            "create_course": "", "code": "CSE 321", "title": "Data Systems", "term": "Güz 2026",
+            "instructor": self.second.pk,
+        })
+        self.assertRedirects(response, reverse("dashboard:admin_courses"))
+        self.assertEqual(Course.objects.get(code="CSE 321").instructor, self.second)
+
+    def test_head_can_be_assigned(self):
+        head = User.objects.get(username="demo.bolum")
+        self.client.post(reverse("dashboard:admin_courses"), {
+            "create_course": "", "code": "CSE 499", "title": "Bitirme", "term": "Güz 2026", "instructor": head.pk,
+        })
+        self.assertEqual(Course.objects.get(code="CSE 499").instructor, head)
+
+    def test_same_code_and_term_is_rejected(self):
+        existing = Course.objects.first()
+        response = self.client.post(reverse("dashboard:admin_courses"), {
+            "create_course": "", "code": existing.code, "title": "Tekrar", "term": existing.term,
+            "instructor": self.second.pk,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Course.objects.filter(code=existing.code, term=existing.term).count(), 1)
+
+    def test_admin_reassigns_teacher(self):
+        course = Course.objects.first()
+        self.client.post(reverse("dashboard:admin_courses"), {
+            "assign_teacher": "", "course": course.pk, f"c{course.pk}-instructor": self.second.pk,
+        })
+        course.refresh_from_db()
+        self.assertEqual(course.instructor, self.second)
+
+    def test_student_cannot_be_assigned(self):
+        student = User.objects.get(username="elif")
+        response = self.client.post(reverse("dashboard:admin_courses"), {
+            "create_course": "", "code": "CSE 999", "title": "X", "term": "Güz 2026", "instructor": student.pk,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Course.objects.filter(code="CSE 999").exists())
+
+    def test_head_cannot_open_courses_page(self):
+        self.client.force_login(User.objects.get(username="demo.bolum"))
+        self.assertEqual(self.client.get(reverse("dashboard:admin_courses")).status_code, 403)
