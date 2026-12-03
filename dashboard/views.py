@@ -66,10 +66,10 @@ def landing(request):
     if request.user.is_authenticated:
         if request.user.is_student:
             return redirect("dashboard:student_home")
-        if request.user.is_instructor:
-            return redirect("dashboard:instructor_home")
         if request.user.is_department_head:
             return redirect("dashboard:head_home")
+        if request.user.is_instructor:
+            return redirect("dashboard:instructor_home")
         if is_platform_admin(request.user):
             return redirect("dashboard:admin_home")
         return redirect("accounts:home")
@@ -212,7 +212,7 @@ def instructor_outcomes(request):
 # ---------------------------------------------------------------
 @login_required
 def head_home(request):
-    """Bölüm başkanının giriş sonrası karşılama sayfası: sayfalarına giden üç büyük kart."""
+    """Bölüm başkanının giriş sonrası karşılama sayfası: sayfalarına giden beş büyük kart."""
     if not request.user.is_department_head:
         raise PermissionDenied
 
@@ -227,6 +227,7 @@ def head_home(request):
         "weakest": min(with_data, key=lambda item: item["average"]) if with_data else None,
         "roster_students": totals.get(User.Role.STUDENT, 0),
         "roster_instructors": totals.get(User.Role.INSTRUCTOR, 0),
+        "my_course_count": len(instructor_courses(request.user)),
     })
 
 

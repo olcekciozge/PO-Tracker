@@ -469,3 +469,33 @@ class AdminImportTests(TestCase):
         self.client.force_login(User.objects.get(username="demo.bolum"))
         response = self.client.get(reverse("dashboard:admin_import"))
         self.assertEqual(response.status_code, 403)
+
+
+class HeadTeachesTests(TestCase):
+    """Bölüm başkanı da ders verebilir: kendi dersini öğretim üyesi gibi yönetir."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+        cls.head = User.objects.get(username="demo.bolum")
+        cls.course = Course.objects.create(code="CSE 499", title="Bitirme Projesi", term="Güz 2026", instructor=cls.head)
+
+    def setUp(self):
+        self.client.force_login(self.head)
+
+    def test_head_still_lands_on_head_home(self):
+        response = self.client.get(reverse("dashboard:landing"))
+        self.assertRedirects(response, reverse("dashboard:head_home"))
+
+    def test_head_home_links_to_my_courses(self):
+        response = self.client.get(reverse("dashboard:head_home"))
+        self.assertContains(response, reverse("dashboard:instructor_courses"))
+        self.assertEqual(response.context["my_course_count"], 1)
+
+    def test_head_sees_and_sets_up_own_course(self):
+        self.assertContains(self.client.get(reverse("dashboard:instructor_courses")), "CSE 499")
+        self.assertEqual(self.client.get(reverse("courses:setup", args=[self.course.id])).status_code, 200)
+
+    def test_head_cannot_open_someone_elses_course(self):
+        other = Course.objects.exclude(pk=self.course.pk).first()
+        self.assertEqual(self.client.get(reverse("courses:setup", args=[other.id])).status_code, 404)

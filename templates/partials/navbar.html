@@ -19,12 +19,13 @@
             {# TODO: sayfalar hazır olunca href'leri {% url %} ile değiştir #}
             <a class="po-nav-link" href="{% url 'dashboard:student_profile' %}" aria-current="{% if url_name == 'student_profile' %}page{% else %}false{% endif %}">PO Profilim</a>
             <a class="po-nav-link" href="{% url 'dashboard:student_grades' %}" aria-current="{% if url_name == 'student_grades' %}page{% else %}false{% endif %}">Notlarım</a>
+          {% elif request.user.is_department_head %}
+            <a class="po-nav-link" href="{% url 'dashboard:instructor_courses' %}" aria-current="{% if url_name == 'instructor_courses' %}page{% else %}false{% endif %}">Derslerim</a>
+            <a class="po-nav-link" href="{% url 'dashboard:head_report' %}" aria-current="{% if url_name == 'head_report' %}page{% else %}false{% endif %}">Bölüm Raporu</a>
+            <a class="po-nav-link" href="{% url 'outcomes:po_list' %}" aria-current="{% if url_name == 'po_list' %}page{% else %}false{% endif %}">Program Çıktıları</a>
           {% elif request.user.is_instructor %}
             <a class="po-nav-link" href="{% url 'dashboard:instructor_courses' %}" aria-current="{% if url_name == 'instructor_courses' %}page{% else %}false{% endif %}">Derslerim</a>
             <a class="po-nav-link" href="{% url 'dashboard:instructor_outcomes' %}" aria-current="{% if url_name == 'instructor_outcomes' %}page{% else %}false{% endif %}">Program Çıktıları</a>
-          {% elif request.user.is_department_head %}
-                        <a class="po-nav-link" href="{% url 'dashboard:head_report' %}" aria-current="{% if url_name == 'head_report' %}page{% else %}false{% endif %}">Bölüm Raporu</a>
-            <a class="po-nav-link" href="{% url 'outcomes:po_list' %}" aria-current="{% if url_name == 'po_list' %}page{% else %}false{% endif %}">Program Çıktıları</a>
           {% endif %}
 
           {% if request.user.is_superuser or request.user.role == "admin" and request.user.is_staff or request.user.is_department_head and request.user.department_code %}

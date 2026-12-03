@@ -1810,3 +1810,14 @@ a.po-cta { display: flex; align-items: center; justify-content: center; text-dec
 .po-check input { width: 16px; height: 16px; accent-color: var(--po-navy-2); }
 .po-import-errors { border-color: #f0c9c3; }
 .po-import-errors ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: #a1261b; }
+
+/* Bölüm başkanı karşılama: beş kart, üstte 3 altta 2 */
+.po-hub.po-hub-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.po-hub.po-hub-5 > * { grid-column: span 2; }
+.po-hub.po-hub-5 > :nth-child(n+4) { grid-column: span 3; }
+.po-hub.po-hub-5 .po-hub-card { min-height: 260px; }
+@media (max-width: 900px) {
+  .po-hub.po-hub-5 { grid-template-columns: 1fr; }
+  .po-hub.po-hub-5 > *,
+  .po-hub.po-hub-5 > :nth-child(n+4) { grid-column: auto; }
+}

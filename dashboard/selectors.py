@@ -64,7 +64,7 @@ def student_po_profile(student, term=None):
 
 
 def instructor_courses(instructor):
-    """Eğitmenin dersleri: sayılar, girilen notlar ve kurulum kontrol listesi."""
+    """Öğretim üyesinin dersleri: sayılar, girilen notlar ve kurulum kontrol listesi."""
     courses = list(
         Course.objects.filter(instructor=instructor)
         .annotate(
