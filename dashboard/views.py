@@ -1,8 +1,12 @@
+import io
+import tempfile
+from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied
+from django.core.management import CommandError, call_command
 from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -13,7 +17,7 @@ from accounts.views import AccountLoginView
 from grades.reports import department_po_report
 from outcomes.models import ProgramOutcome
 
-from .forms import RoleLoginForm
+from .forms import AccountImportForm, RoleLoginForm
 from .selectors import instructor_courses, instructor_po_coverage, student_grades, student_po_profile
 
 User = get_user_model()
@@ -286,3 +290,49 @@ def admin_home(request):
         "academic_total": totals.get(User.Role.INSTRUCTOR, 0) + totals.get(User.Role.HEAD, 0),
         "audit_total": audit_entries_for(request.user, {}).count(),
     })
+
+
+
+def read_uploaded_csv(upload):
+    """Excel'den gelen CSV'yi UTF-8 metne ve ayıraca çevirir (Türkçe Excel ; ve Windows-1254 kullanabilir)."""
+    raw = upload.read()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1254")
+    first_line = text.splitlines()[0] if text else ""
+    delimiter = ";" if first_line.count(";") > first_line.count(",") else ","
+    return text, delimiter
+
+
+@login_required
+def admin_import(request):
+    """Yönetici: import_accounts komutunu web'den çalıştırır (önce kontrol, sonra ekleme)."""
+    if not is_platform_admin(request.user):
+        raise PermissionDenied
+
+    form = AccountImportForm(request.POST or None, request.FILES or None)
+    errors = []
+    if request.method == "POST" and form.is_valid():
+        text, delimiter = read_uploaded_csv(form.cleaned_data["file"])
+        check_only = request.POST.get("mode") != "import"
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "hesaplar.csv"
+            path.write_text(text, encoding="utf-8")
+            try:
+                call_command(
+                    "import_accounts", str(path), delimiter=delimiter, dry_run=check_only,
+                    update_existing=form.cleaned_data["update_existing"], stdout=out, stderr=err,
+                )
+            except CommandError as exc:
+                errors = [line for line in err.getvalue().splitlines() if line.strip()]
+                messages.error(request, str(exc))
+            else:
+                if check_only:
+                    messages.info(request, "Kontrol tamam: " + out.getvalue().strip().removeprefix("DRY RUN: "))
+                else:
+                    messages.success(request, out.getvalue().strip())
+                    return redirect("accounts:user_list")
+
+    return render(request, "admin_panel/import.html", {"form": form, "errors": errors})

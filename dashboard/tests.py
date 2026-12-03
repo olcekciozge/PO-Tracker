@@ -427,3 +427,45 @@ class AdminHomeTests(TestCase):
         self.client.force_login(User.objects.get(username="demo.bolum"))
         response = self.client.get(reverse("dashboard:admin_home"))
         self.assertEqual(response.status_code, 403)
+
+
+
+class AdminImportTests(TestCase):
+    """Yönetici sayfasından CSV ile toplu hesap ekleme."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", verbosity=0)
+
+    def upload(self, content, mode="import", encoding="utf-8"):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(User.objects.get(username="demo.yonetici"))
+        file = SimpleUploadedFile("hesaplar.csv", content.encode(encoding), content_type="text/csv")
+        return self.client.post(reverse("dashboard:admin_import"), {"file": file, "mode": mode})
+
+    def test_valid_file_creates_accounts(self):
+        response = self.upload("username,role,first_name,department_code\nyeni1,student,Ayşe,CSE\nyeni2,instructor,Ali,CSE\n")
+        self.assertRedirects(response, reverse("accounts:user_list"))
+        self.assertEqual(User.objects.get(username="yeni1").role, User.Role.STUDENT)
+        self.assertFalse(User.objects.get(username="yeni2").has_usable_password())
+
+    def test_check_mode_writes_nothing(self):
+        response = self.upload("username,role\nyeni3,student\n", mode="check")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username="yeni3").exists())
+
+    def test_one_bad_row_adds_no_accounts(self):
+        response = self.upload("username,role\nyeni4,student\nyeni5,admin\n")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username__in=["yeni4", "yeni5"]).exists())
+        self.assertTrue(response.context["errors"])
+
+    def test_turkish_excel_csv_with_semicolons(self):
+        self.upload("username;role;first_name\nyeni6;student;Şule\n", encoding="cp1254")
+        self.assertEqual(User.objects.get(username="yeni6").first_name, "Şule")
+
+    def test_head_cannot_import(self):
+        self.client.force_login(User.objects.get(username="demo.bolum"))
+        response = self.client.get(reverse("dashboard:admin_import"))
+        self.assertEqual(response.status_code, 403)

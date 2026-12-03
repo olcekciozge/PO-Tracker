@@ -7,6 +7,7 @@
 {% block hero_actions %}
   {% if can_manage %}
     <a class="po-btn po-btn-white" href="{% url 'accounts:audit_list' %}">İşlem kayıtları</a>
+    <a class="po-btn po-btn-white" href="{% url 'dashboard:admin_import' %}">Toplu hesap ekle</a>
     <a class="po-btn po-btn-orange" href="{% url 'accounts:user_create' %}">+ Yeni hesap</a>
   {% endif %}
 {% endblock %}
@@ -38,7 +39,7 @@
         Hesap içe aktarım şablonunu indir
       </a>
       <p class="po-card-sub">Boş şablon öğrenci, öğretim üyesi ve bölüm başkanı hesaplarını hazırlamak içindir.
-        Doldurulan dosyayı içe aktarım komutunu çalıştıran ekip üyesine iletin. Parola sütunu eklemeyin.</p>
+        Doldurduğunuz dosyayı "Toplu hesap ekle" sayfasından yükleyin. Parola sütunu eklemeyin.</p>
     {% endif %}
   </div>
 

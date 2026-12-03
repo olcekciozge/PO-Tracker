@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Toplu hesap ekleme{% endblock %}
+
+{% block back_link %}<a class="po-back po-fade" href="{% url 'accounts:user_list' %}">← Kullanıcılar</a>{% endblock %}
+{% block eyebrow %}Yönetim · Toplu hesap ekleme{% endblock %}
+{% block heading %}Excel ile hesap ekle{% endblock %}
+{% block lead %}Öğrenci, öğretim üyesi ve bölüm başkanı hesaplarını tek dosyayla ekleyin. Dosyada tek bir hata bile varsa hiçbir hesap eklenmez.{% endblock %}
+{% block hero_actions %}<a class="po-btn po-btn-white" href="{% url 'accounts:user_create' %}">Tek hesap ekle</a>{% endblock %}
+
+{% block content %}
+<section class="po-card po-fade">
+  <ol class="po-howto">
+    <li>
+      <span class="po-howto-num">1</span>
+      <div>
+        <strong>Şablonu indirin</strong>
+        <span>Sütunlar: username, role, first_name, last_name, email, student_number, department_code.</span>
+        <a class="po-btn po-btn-white po-btn-sm" href="{% url 'accounts:user_import_template' %}">Şablonu indir</a>
+      </div>
+    </li>
+    <li>
+      <span class="po-howto-num">2</span>
+      <div>
+        <strong>Excel'de doldurun</strong>
+        <span>Rol için <b>student</b>, <b>instructor</b> ya da <b>head</b> yazın. Boş hücre bırakılabilir. "Farklı Kaydet → CSV" ile kaydedin.</span>
+      </div>
+    </li>
+    <li>
+      <span class="po-howto-num">3</span>
+      <div>
+        <strong>Önce kontrol edin, sonra ekleyin</strong>
+        <form method="post" enctype="multipart/form-data" class="po-upload">
+          {% csrf_token %}
+          <label class="po-drop" data-po-drop>
+            {{ form.file }}
+            <span class="po-drop-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+            </span>
+            <span class="po-drop-text">
+              <strong data-po-drop-name>CSV dosyası seçin</strong>
+              <span>en fazla 1 MB</span>
+            </span>
+          </label>
+          {{ form.file.errors }}
+          <label class="po-check">{{ form.update_existing }}<span>{{ form.update_existing.label }}</span></label>
+          <div class="po-form-actions">
+            <button type="submit" name="mode" value="check" class="po-btn po-btn-white po-btn-sm">Kontrol et</button>
+            <button type="submit" name="mode" value="import" class="po-btn po-btn-navy po-btn-sm">Hesapları ekle</button>
+          </div>
+        </form>
+      </div>
+    </li>
+  </ol>
+</section>
+
+{% if errors %}
+  <section class="po-card po-fade po-import-errors">
+    <h2>Dosyadaki hatalar</h2>
+    <p class="po-card-sub">Bu satırları düzeltip dosyayı tekrar yükleyin. Hiçbir hesap eklenmedi.</p>
+    <ul>
+      {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+<p class="po-empty-note po-fade">Yeni hesapların parolası olmaz; giriş yapabilmeleri için parolalarını süper kullanıcı yönetim panelinden (/admin/) belirler. Yönetici hesapları dosyayla eklenemez.</p>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/upload.js' %}"></script>{% endblock %}
