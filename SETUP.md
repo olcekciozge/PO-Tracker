@@ -1,102 +1,100 @@
-# PO Tracker — Accounts V2 ve ortak geliştirme kurulumu
+# PO Tracker — Developer setup
 
-**Kaynak:** Kullanıcının 3 Kasım 2026'da ilettiği `PO-Tracker-main (1).zip`.
-`courses`, `grades` ve `outcomes` modüllerinin Python kodu, README ve requirements dosyası
-orijinal haliyle korunmuştur. `.gitignore` içine yalnızca `staticfiles/` eklendi.
-`accounts` modülü, daha önce demo ortamında 120 testten başarıyla geçmiş V2 sürümüdür.
-Bu birleşik projede 120 testin yeniden geçtiği henüz doğrulanmadı.
+How to run the project on your own computer. For the live site see
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md); for the design see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Hızlı başlatma — Windows PowerShell
+## Requirements
 
-ZIP'i ayrı bir klasöre çıkarıp o klasörde VS Code terminali aç.
-**Her komutu ayrı satırda çalıştır:**
+- Python 3.12 or newer (CI and production use 3.12)
+- Git
+- PostgreSQL is optional: SQLite is used by default
+
+## First run
+
+Windows (PowerShell, run each line separately):
 
 ```powershell
+git clone https://github.com/olcekciozge/PO-Tracker.git
+cd PO-Tracker
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe manage.py check
-.\.venv\Scripts\python.exe manage.py makemigrations courses outcomes grades
-.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 .\.venv\Scripts\python.exe manage.py migrate
-.\.venv\Scripts\python.exe manage.py test accounts grades
-.\.venv\Scripts\python.exe manage.py createsuperuser
+.\.venv\Scripts\python.exe manage.py seed_demo
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-Tarayıcı: `http://127.0.0.1:8000/accounts/` veya `/admin/`.
-İlk `makemigrations` komutu, arkadaşların migration yazmadığı için gereklidir;
-üretilen `courses/migrations`, `outcomes/migrations`, `grades/migrations`
-dosyalarını **Git'e eklemeden önce inceleyin**. Yeni DB kurmadan önce
-paylaşımlı veritabanında migration uygulanıp uygulanmadığı öğrenilmelidir.
+macOS / Linux:
 
-> Yerel veritabanı SQLite'dır. `db.sqlite3` Git'e gönderilmez. Gerçek e-posta gönderimi
-> kapalıdır; şifre sıfırlama mesajları terminalde görünür.
+```bash
+git clone https://github.com/olcekciozge/PO-Tracker.git
+cd PO-Tracker
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
 
-## PostgreSQL seçeneği
+Open <http://127.0.0.1:8000/> and log in with a demo account (password `demo-pass-2026`):
+`elif` or `can` (student), `demo.hoca` (instructor), `demo.bolum` (department head),
+`demo.yonetici` (admin). `seed_demo` is safe to run again.
 
-Geliştirme için SQLite yeterli. Ortak PostgreSQL kullanırken PowerShell'de:
+The local database is `db.sqlite3` and is never committed. Emails (password reset) are printed
+to the terminal instead of being sent.
+
+## Everyday commands
+
+| Task | Command |
+|---|---|
+| Run all tests | `python manage.py test` |
+| Check the project | `python manage.py check` |
+| After changing a model | `python manage.py makemigrations` then `python manage.py migrate` |
+| Check no migration is missing (CI does this) | `python manage.py makemigrations --check --dry-run` |
+| Import accounts from a UTF-8 CSV | `python manage.py import_accounts accounts.csv --dry-run` (drop `--dry-run` to save) |
+| Admin user for `/admin/` | `python manage.py createsuperuser` |
+
+On Windows write `.\.venv\Scripts\python.exe` instead of `python`, or activate the virtual
+environment first with `.\.venv\Scripts\Activate.ps1`.
+
+## Optional: PostgreSQL locally
+
+CI and production use PostgreSQL 16. To test against it locally, create a database and set
+(PowerShell):
 
 ```powershell
 $env:PO_TRACKER_DB = "postgres"
 $env:POSTGRES_DB = "po_tracker"
 $env:POSTGRES_USER = "postgres"
-$env:POSTGRES_PASSWORD = "YOUR_LOCAL_PASSWORD"
+$env:POSTGRES_PASSWORD = "your-local-password"
 $env:POSTGRES_HOST = "localhost"
 $env:POSTGRES_PORT = "5432"
 ```
 
-Bu değerleri şifreyle birlikte Git'e commit etmeyin. Dışarı açılan sistemde
-`DJANGO_DEBUG=0`, güçlü `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` ve uygun e-posta
-servisi ayrıca yapılandırılmalıdır.
+Alternatively set a single `DATABASE_URL`, e.g. `postgresql://postgres:pass@localhost:5432/po_tracker`.
+Never commit passwords.
 
-## Hesapların diğer uygulamalarla bağlantısı
+## Production settings locally
 
-- `accounts.User`: Admin, Bölüm Başkanı (`head`), Eğitmen, Öğrenci.
-- `courses.Course.instructor`: `settings.AUTH_USER_MODEL` kullanır.
-- `courses.Enrollment.student`: `settings.AUTH_USER_MODEL` kullanır.
-- `grades.Grade.student`: `settings.AUTH_USER_MODEL` kullanır.
-- `outcomes`: PO, LO ve ağırlık modellerini barındırır.
-- Dashboard, ders/not görüntüleme endpointleri ve veri girişi ekranları **henüz yok**.
-  Accounts rol koruması bu gelecekteki endpointleri kendiliğinden güvenli yapmaz;
-  öğrenci/not/ders sorguları ayrıca nesne bazlı filtrelenmelidir.
-
-## Direct main push — mevcut klona güvenli ekleme
-
-Mevcut Git klonu `D:\Works\PO\PO-Tracker` ise;
-ZIP içeriğini önce `D:\Works\PO\_integration_source` gibi **ayrı** bir klasöre çıkart.
-**Mevcut klondaki ekip dosyalarını ZIP'tekilerle topluca değiştirme.**
+To check the production configuration (no debug pages, compressed static files):
 
 ```powershell
-cd D:\Works\PO\PO-Tracker
-git switch main
-git status --short
-git pull --ff-only origin main
+$env:DJANGO_DEBUG = "0"
+$env:DJANGO_SECRET_KEY = "any-long-local-value"
+python manage.py check --deploy
+python manage.py collectstatic --no-input
 ```
 
-`git status --short` boş olmalı; değilse değişiklikleri kaybetmemek için dur.
+With `DJANGO_DEBUG=0` Django redirects every request to HTTPS, so use the default settings for
+daily work with `runserver`. The generated `staticfiles/` folder is ignored by Git.
 
-Yeni ZIP'ten yalnızca `accounts/`, `config/`, `manage.py` ve `SETUP.md`
-dosyalarını Git klonuna kopyala. `accounts` veya `config` zaten bulunuyorsa
-üzerine yazmadan farkları kontrol et. Ardından Django komutlarını
-**bu Git klonunda** çalıştır ve oluşturulan migration'ları da dahil et.
+## Team workflow
 
-```powershell
-git status --short
-git add accounts/ config/ manage.py SETUP.md INTEGRATION_REPORT.json courses/migrations/ outcomes/migrations/ grades/migrations/
-git diff --cached --stat
-git diff --cached --check
-git commit -m "feat: integrate accounts and local Django configuration"
-git pull --rebase origin main
-git push origin main
-```
+1. Work on your own branch (your name); merge the latest `main` into it before you start.
+2. Push the branch and open a pull request into `main`.
+3. GitHub Actions runs the checks and tests on the pull request; merge only when it is green.
+4. After the merge, the site is deployed to Render automatically (see
+   [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
 
-Not: `git pull --rebase` yerel commitler ve başkalarının değişiklikleri arasında
-çatışma çıkarırsa zorla pushlama; önce çakışmayı çöz.
-
-## Sınırlar
-
-Bu ZIP, kullanıcı modeli, hesap arayüzleri ve orijinal ders/not/çıktı modellerini
-birleştirir. Ancak henüz `courses`/`grades`/`outcomes` için UI, endpoint veya
-PO hesaplamanın veritabanına uçtan uca bağlanması yoktur. Bu işleri tamamlandı
-sayma. Ayrıca 120 accounts testi önceki Windows demoda başarılı olsa da bu ortamda
-Django olmadığı için birleşik projede tekrar çalıştırılıp sonuçlar görülmelidir.
+Commit from your own GitHub account (the contribution chart is part of the CSE 311 report) and
+work only in the apps you own; changes to someone else's app go through a pull request they review.

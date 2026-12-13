@@ -6,16 +6,21 @@ Acıbadem University, Computer Engineering
 A web-based system to manage and maintain the Program Outcome (PO) scores of each student.
 Grades on assessments roll up into Learning Outcome (LO) scores, which roll up into PO scores.
 
+- **Live demo:** _link added after the first deployment_ (free plan: the first visit after a quiet
+  period takes about a minute). Demo accounts are listed in [SETUP.md](SETUP.md).
+- **Run it locally:** [SETUP.md](SETUP.md) · **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+  · **Deployment:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+
 ## Team
 
 | Member | Role | Owns |
 |---|---|---|
 | _Rümeysa_ | Data model | `outcomes`, `courses`, `grades` apps, score calculation |
-| _Batuhan_ | Architecture & infrastructure | Project setup, PostgreSQL, settings, CI (GitHub Actions) |
+| _Batuhan_ | Architecture & infrastructure | Project setup, PostgreSQL, settings, CI/CD (GitHub Actions), deployment (Render) |
 | _Buğra_ | Scrum Master & access control | Backlog, sprints, velocity, `accounts` app (roles, login) |
 | _Özge_ | UI/UX | Wireframes, templates, `dashboard` app, charts |
 
-Stack: Python + Django, PostgreSQL.
+Stack: Python 3.12 + Django 5.2, PostgreSQL 16, Gunicorn + WhiteNoise, hosted on Render.
 
 ## Design decisions
 
@@ -81,7 +86,8 @@ Rule: work only in the apps you own; changes to someone else's app go through a 
 
 ## Workflow
 
-- Branches: `main` (stable), `develop` (integration), `feature/<short-name>` per task.
-- Every change goes in through a pull request into `develop`.
+- Branches: `main` (stable, deployed) and one branch per member.
+- Every change goes in through a pull request into `main`; GitHub Actions must pass before merging.
+- Every merge into `main` is deployed to Render automatically after the tests pass.
 - Everyone commits from their own GitHub account.
 - Backlog and sprints: GitHub Projects board linked to this repo.

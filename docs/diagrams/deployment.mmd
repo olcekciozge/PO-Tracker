@@ -1,0 +1,26 @@
+flowchart LR
+    dev["Team member<br/>own branch"] -->|pull request| pr["Pull request<br/>into main"]
+    pr -->|review + merge| main["main branch<br/>GitHub"]
+
+    subgraph gha["GitHub Actions (.github/workflows/ci.yml)"]
+        direction TB
+        test["test job<br/>PostgreSQL 16 container<br/>check · migrations · all tests<br/>production settings check"]
+        deploy["deploy job<br/>only on push to main<br/>only if tests pass"]
+        test --> deploy
+    end
+
+    main --> test
+    pr -. CI on every PR .-> test
+    deploy -->|"POST deploy hook<br/>(RENDER_DEPLOY_HOOK_URL secret)"| build
+
+    subgraph render["Render (hosting)"]
+        direction TB
+        build["build.sh<br/>pip install · collectstatic<br/>migrate · seed_demo"]
+        web["Web service<br/>gunicorn config.wsgi"]
+        pg[("Render Postgres<br/>DATABASE_URL")]
+        build --> web
+        web --> pg
+        build -. migrate .-> pg
+    end
+
+    web -->|HTTPS| users["Users<br/>*.onrender.com"]
