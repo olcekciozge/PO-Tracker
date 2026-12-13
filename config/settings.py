@@ -1,15 +1,15 @@
-"""PO Tracker local development configuration.
+"""PO Tracker settings for local development and production.
 
-The shared repository has no Django project configuration yet.  This config
-connects existing apps without changing any teammate-owned models. It uses
-SQLite by default so the team can start without PostgreSQL credentials.
-
-DO NOT deploy these development defaults to a public server. Set DJANGO_DEBUG=0,
-DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS and PostgreSQL settings for deployment.
+Local development uses SQLite and DEBUG by default, so the team can start
+without any configuration. Production (Render) is switched on with
+DJANGO_DEBUG=0 and reads the database from DATABASE_URL.
+See docs/DEPLOYMENT.md for every environment variable.
 """
 
 import os
 from pathlib import Path
+
+import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,6 +23,15 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = [s.strip() for s in os.environ.get(
     "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver"
 ).split(",") if s.strip()]
+CSRF_TRUSTED_ORIGINS = [s.strip() for s in os.environ.get(
+    "DJANGO_CSRF_TRUSTED_ORIGINS", ""
+).split(",") if s.strip()]
+
+# Render sets this to the service's public host name, e.g. po-tracker.onrender.com.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -39,6 +48,8 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves the collected static files in production; must stay right after SecurityMiddleware.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -63,8 +74,13 @@ TEMPLATES = [{
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-# Default local SQLite, optional PostgreSQL for team integration.
-if os.environ.get("PO_TRACKER_DB", "sqlite").lower() == "postgres":
+# Database, first match wins:
+# 1. DATABASE_URL (production on Render, e.g. postgresql://user:pass@host:5432/db)
+# 2. PO_TRACKER_DB=postgres with POSTGRES_* variables (CI and team integration)
+# 3. local SQLite
+if os.environ.get("DATABASE_URL"):
+    DATABASES = {"default": dj_database_url.config(conn_max_age=600, conn_health_checks=True)}
+elif os.environ.get("PO_TRACKER_DB", "sqlite").lower() == "postgres":
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.environ.get("POSTGRES_DB", "po_tracker"),
@@ -98,8 +114,34 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# In production WhiteNoise serves compressed files with hashed names (cache-safe).
+# Development and tests keep Django's default storage, so they need no collectstatic.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": (
+        "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    )},
+}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = "PO Tracker <noreply@example.invalid>"
 ACCOUNTS_LOGIN_FAILURE_LIMIT = 8
 ACCOUNTS_LOGIN_FAILURE_WINDOW = 900
+
+# Production hardening. Render ends HTTPS at its proxy and forwards plain HTTP,
+# so Django trusts the X-Forwarded-Proto header to know the original scheme.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # Print warnings and errors (including 500 tracebacks) to stdout, where Render shows logs.
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "handlers": {"console": {"class": "logging.StreamHandler"}},
+        "root": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "WARNING")},
+    }
