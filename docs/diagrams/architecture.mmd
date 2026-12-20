@@ -6,9 +6,11 @@ flowchart TB
     users["Users<br/>Student · Instructor · Department Head · Admin"]
     browser["Web browser<br/>server-rendered HTML pages + charts"]
     obs["OBS (student information system)<br/>Excel export of grades"]
+    proxy["Render edge<br/>HTTPS certificate · load balancer"]
 
-    subgraph server["Django web application (Python)"]
+    subgraph server["Django web application (Python) · Render web service"]
         direction TB
+        wsgi["Gunicorn WSGI server<br/>+ WhiteNoise static files (CSS · JS)"]
         mw["URL routing + middleware<br/>session · CSRF · authentication · role checks"]
         subgraph apps["Django apps"]
             direction LR
@@ -19,12 +21,12 @@ flowchart TB
             dsh["dashboard<br/>role-based pages<br/>PO charts"]
         end
         orm["Django ORM<br/>transactions · constraints · migrations"]
-        mw --> apps --> orm
+        wsgi --> mw --> apps --> orm
     end
 
     subgraph data["Data layer"]
         direction LR
-        db[("PostgreSQL 16<br/>primary database")]
+        db[("PostgreSQL 16<br/>primary database · Render Postgres")]
         replica[("Read replica<br/>reports · dashboards")]
         cache[("Redis cache<br/>computed PO profiles")]
         files[("File storage<br/>uploaded Excel / syllabus")]
@@ -36,7 +38,7 @@ flowchart TB
         mail["Email service (SMTP)<br/>password reset · notifications"]
     end
 
-    users --> browser -->|HTTPS| mw
+    users --> browser -->|HTTPS| proxy -->|HTTP| wsgi
     orm --> db
     db -. streaming replication .-> replica
     orm -. read-only queries .-> replica

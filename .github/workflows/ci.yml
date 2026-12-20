@@ -55,3 +55,31 @@ jobs:
 
       - name: Run tests
         run: python manage.py test --verbosity 2
+
+      # Same settings as production (DEBUG off): catches deployment warnings and
+      # missing static files before Render ever builds the commit.
+      - name: Production settings check
+        env:
+          DJANGO_DEBUG: "0"
+          DJANGO_SECRET_KEY: ci-only-not-a-real-secret-0123456789-abcdefghijklmnopqrstuvwxyz
+        run: |
+          python manage.py check --deploy
+          python manage.py collectstatic --no-input
+
+  # Continuous deployment: after the tests pass on main, ask Render to deploy.
+  deploy:
+    name: Deploy to Render
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy-production
+    steps:
+      - name: Trigger Render deploy hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK_URL secret is not set, skipping deploy."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$DEPLOY_HOOK"

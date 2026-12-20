@@ -37,7 +37,9 @@ Solid boxes and lines exist in the code today. Dashed boxes and lines are planne
 
 | Component | Status | Purpose |
 |---|---|---|
-| PostgreSQL 16 | in use (CI) / SQLite for local development | Primary database |
+| PostgreSQL 16 | in use: production (Render Postgres) and CI / SQLite for local development | Primary database |
+| Gunicorn | in use (production) | WSGI server that runs Django behind Render's HTTPS proxy |
+| WhiteNoise | in use (production) | Serves compressed, cache-safe static files (CSS, JS) from the Django service |
 | Read replica | planned | Heavy report and dashboard queries go to a replica so grade entry stays fast |
 | Redis cache | planned | Caches each student's computed PO profile; cleared when a grade changes |
 | Background worker | planned | Bulk grade import from OBS Excel files, syllabus parsing, PDF reports |
@@ -45,12 +47,20 @@ Solid boxes and lines exist in the code today. Dashed boxes and lines are planne
 | Email (SMTP) | console backend today | Password reset, grade notifications |
 | OBS Excel export | planned | Third-party integration: instructors upload the grade export from OBS |
 
-### Development pipeline
+### Development and deployment pipeline (CI/CD)
+
+![Deployment pipeline](diagrams/deployment.svg)
 
 Each member works on their own branch and opens a pull request into `main`.
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request. It starts a
-PostgreSQL 16 container, then runs `manage.py check`, checks for missing migrations, applies
-migrations, and runs the full test suite.
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request. Its `test` job
+starts a PostgreSQL 16 container, then runs `manage.py check`, checks for missing migrations,
+applies migrations, runs the full test suite, and finally checks the production settings
+(`check --deploy` and `collectstatic` with `DEBUG` off).
+
+On a push to `main` (a merged pull request) a second job, `deploy`, runs only if `test` passed.
+It calls Render's deploy hook; Render then runs `build.sh` (install, collectstatic, migrate,
+demo data) and starts the new version with Gunicorn. A failed build keeps the previous version
+live. Details, environment variables and free-plan limits: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## 2. Class diagram
 
@@ -80,4 +90,5 @@ migrations, and runs the full test suite.
 ```powershell
 npx -p @mermaid-js/mermaid-cli mmdc -i docs/diagrams/architecture.mmd -o docs/diagrams/architecture.svg -b white
 npx -p @mermaid-js/mermaid-cli mmdc -i docs/diagrams/class-diagram.mmd -o docs/diagrams/class-diagram.svg -b white
+npx -p @mermaid-js/mermaid-cli mmdc -i docs/diagrams/deployment.mmd -o docs/diagrams/deployment.svg -b white
 ```
