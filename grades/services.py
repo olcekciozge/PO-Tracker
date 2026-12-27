@@ -75,7 +75,7 @@ def import_grades(course, rows):
 
     students = {student.student_number: student for student in course_students(course) if student.student_number}
     errors = []
-    to_save = []
+    to_save = {}
     for line, row in enumerate(rows[1:], start=2):
         student = students.get(row[0])
         if student is None:
@@ -89,11 +89,17 @@ def import_grades(course, rows):
             if score is None:
                 errors.append(f"{line}. satır, {assessment.name}: {text} 0–100 arası bir sayı değil")
             else:
-                to_save.append((student, assessment, score))
+                # A later row for the same student and assessment replaces an earlier one.
+                to_save[(student.id, assessment.id)] = Grade(student=student, assessment=assessment, score=score)
 
     if errors:
         return 0, errors, ignored
     with transaction.atomic():
-        for student, assessment, score in to_save:
-            Grade.objects.update_or_create(student=student, assessment=assessment, defaults={"score": score})
+        # One INSERT ... ON CONFLICT DO UPDATE for the whole file instead of one query per cell.
+        Grade.objects.bulk_create(
+            to_save.values(),
+            update_conflicts=True,
+            unique_fields=["student", "assessment"],
+            update_fields=["score"],
+        )
     return len(to_save), [], ignored

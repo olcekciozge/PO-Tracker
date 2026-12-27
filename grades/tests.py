@@ -2,12 +2,15 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from courses.models import Assessment, Course, Enrollment
 
 from .models import Grade
+from .services import import_grades
 
 User = get_user_model()
 
@@ -66,3 +69,31 @@ class GradeEntryTests(TestCase):
         response = self.upload("student_number;Midterm;Final\n2101;70;150\n")
         self.assertContains(response, "Hiçbir not kaydedilmedi.")
         self.assertFalse(Grade.objects.exists())
+
+    def test_upload_updates_an_existing_grade(self):
+        Grade.objects.create(student=self.student, assessment=self.midterm, score=50)
+        self.upload("student_number;Midterm\n2101;95\n")
+        self.assertEqual(Grade.objects.count(), 1)
+        self.assertEqual(Grade.objects.get(assessment=self.midterm).score, Decimal("95.00"))
+
+    def test_upload_with_the_same_student_twice_keeps_the_last_row(self):
+        self.upload("student_number;Midterm\n2101;60\n2101;70\n")
+        self.assertEqual(Grade.objects.get(assessment=self.midterm).score, Decimal("70.00"))
+
+    def test_upload_query_count_does_not_grow_with_the_file(self):
+        def queries_for(students):
+            rows = [["student_number", "Midterm", "Final"]]
+            rows += [[student.student_number, "70", "80"] for student in students]
+            with CaptureQueriesContext(connection) as queries:
+                saved, errors, ignored = import_grades(self.course, rows)
+            self.assertEqual(errors, [])
+            self.assertEqual(saved, 2 * len(students))
+            return len(queries)
+
+        more = []
+        for number in range(40):
+            student = User.objects.create_user(username=f"ogrenci{number}", student_number=f"3{number:03d}")
+            Enrollment.objects.create(student=student, course=self.course)
+            more.append(student)
+
+        self.assertEqual(queries_for([self.student]), queries_for([self.student] + more))
