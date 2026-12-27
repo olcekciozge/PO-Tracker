@@ -51,14 +51,22 @@ def save_cells(queryset, row_field, column_field, value_field, values):
         (getattr(obj, row_field + "_id"), getattr(obj, column_field + "_id")): obj
         for obj in queryset
     }
+    to_delete = [obj.pk for key, obj in existing.items() if key not in values]
+    to_create = []
+    to_update = []
+    for (row_id, column_id), value in values.items():
+        obj = existing.get((row_id, column_id))
+        if obj is None:
+            to_create.append(model(**{row_field + "_id": row_id, column_field + "_id": column_id, value_field: value}))
+        elif getattr(obj, value_field) != value:
+            setattr(obj, value_field, value)
+            to_update.append(obj)
+
+    # At most three queries, however big the table is.
     with transaction.atomic():
-        for key, obj in existing.items():
-            if key not in values:
-                obj.delete()
-        for (row_id, column_id), value in values.items():
-            obj = existing.get((row_id, column_id))
-            if obj is None:
-                model.objects.create(**{row_field + "_id": row_id, column_field + "_id": column_id, value_field: value})
-            elif getattr(obj, value_field) != value:
-                setattr(obj, value_field, value)
-                obj.save()
+        if to_delete:
+            model.objects.filter(pk__in=to_delete).delete()
+        if to_create:
+            model.objects.bulk_create(to_create)
+        if to_update:
+            model.objects.bulk_update(to_update, [value_field])
