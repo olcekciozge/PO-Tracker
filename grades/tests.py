@@ -6,7 +6,7 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
-
+from courses.matrix import save_cells
 from courses.models import Assessment, Course, Enrollment
 
 from .models import Grade
@@ -97,3 +97,39 @@ class GradeEntryTests(TestCase):
             more.append(student)
 
         self.assertEqual(queries_for([self.student]), queries_for([self.student] + more))
+
+
+    def test_table_updates_a_changed_grade(self):
+        Grade.objects.create(student=self.student, assessment=self.midterm, score=90)
+        self.client.post(self.url, {
+            f"grades-cell_{self.student.id}_{self.midterm.id}": "95",
+            f"grades-cell_{self.student.id}_{self.final.id}": "",
+            "save_grades": "1",
+        })
+        self.assertEqual(Grade.objects.count(), 1)
+        self.assertEqual(Grade.objects.get(assessment=self.midterm).score, Decimal("95.00"))
+
+    def test_table_query_count_does_not_grow_with_the_table(self):
+        def queries_for(students, score):
+            grades = Grade.objects.filter(assessment__course=self.course)
+            values = {
+                (student.id, assessment.id): Decimal(score)
+                for student in students
+                for assessment in (self.midterm, self.final)
+            }
+            with CaptureQueriesContext(connection) as queries:
+                save_cells(grades, "student", "assessment", "score", values)
+            return len(queries)
+
+        more = []
+        for number in range(40):
+            student = User.objects.create_user(username=f"ogrenci{number}", student_number=f"3{number:03d}")
+            Enrollment.objects.create(student=student, course=self.course)
+            more.append(student)
+
+        creating_few = queries_for([self.student], "70")
+        creating_many = queries_for([self.student] + more, "70")
+        updating_many = queries_for([self.student] + more, "80")
+        self.assertEqual(creating_few, creating_many)
+        self.assertEqual(creating_few, updating_many)
+        self.assertEqual(Grade.objects.filter(score=Decimal("80")).count(), 82)
