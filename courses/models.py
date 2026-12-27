@@ -22,6 +22,9 @@ class Course(models.Model):
                 name="unique_course_code_term",
             ),
         ]
+        indexes = [
+            models.Index(fields=["term"], name="course_term_idx"),
+        ]
 
     def __str__(self):
         return f"{self.code} {self.title} ({self.term})"
