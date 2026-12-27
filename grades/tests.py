@@ -109,6 +109,25 @@ class GradeEntryTests(TestCase):
         self.assertEqual(Grade.objects.count(), 1)
         self.assertEqual(Grade.objects.get(assessment=self.midterm).score, Decimal("95.00"))
 
+
+    def test_saving_the_table_keeps_grades_the_page_did_not_show(self):
+        newcomer = User.objects.create_user(username="yeni", student_number="2102")
+        Enrollment.objects.create(student=newcomer, course=self.course)
+        Grade.objects.create(student=newcomer, assessment=self.midterm, score=88)
+        self.client.post(self.url, {
+            f"grades-cell_{self.student.id}_{self.midterm.id}": "70",
+            f"grades-cell_{self.student.id}_{self.final.id}": "",
+            "save_grades": "1",
+        })
+        self.assertTrue(Grade.objects.filter(student=newcomer, score=88).exists())
+        self.assertEqual(Grade.objects.get(student=self.student).score, Decimal("70.00"))
+
+    def test_upload_of_an_excel_file_is_rejected_with_a_hint(self):
+        file = SimpleUploadedFile("notlar.xlsx", b"PK\x03\x04 not really a zip")
+        response = self.client.post(self.url, {"upload_grades": "1", "file": file})
+        self.assertContains(response, "Bu bir Excel dosyası")
+        self.assertFalse(Grade.objects.exists())
+
     def test_table_query_count_does_not_grow_with_the_table(self):
         def queries_for(students, score):
             grades = Grade.objects.filter(assessment__course=self.course)

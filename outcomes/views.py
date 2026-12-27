@@ -41,7 +41,8 @@ def course_outcomes(request, course_id):
     )
 
     if lo_formset.is_bound and lo_formset.is_valid():
-        lo_formset.save()
+        with transaction.atomic():
+            lo_formset.save()
         messages.success(request, "Öğrenme çıktıları kaydedildi.")
         return redirect("outcomes:setup", course_id=course.id)
 

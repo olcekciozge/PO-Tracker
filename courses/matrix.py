@@ -26,13 +26,17 @@ class MatrixForm(forms.Form):
         ]
 
     def cleaned_values(self):
-        """{(row_id, column_id): value} for every filled cell."""
+        """{(row_id, column_id): value} for every cell the page sent; None means the cell was cleared.
+
+        Cells the page did not show, such as a student enrolled after it was opened,
+        are left out, so saving never touches them.
+        """
         values = {}
         for row in self.rows:
             for column in self.columns:
-                value = self.cleaned_data.get(f"cell_{row.id}_{column.id}")
-                if value is not None:
-                    values[(row.id, column.id)] = value
+                name = f"cell_{row.id}_{column.id}"
+                if self.add_prefix(name) in self.data:
+                    values[(row.id, column.id)] = self.cleaned_data.get(name)
         return values
 
 
@@ -51,12 +55,15 @@ def save_cells(queryset, row_field, column_field, value_field, values):
         (getattr(obj, row_field + "_id"), getattr(obj, column_field + "_id")): obj
         for obj in queryset
     }
-    to_delete = [obj.pk for key, obj in existing.items() if key not in values]
+    to_delete = []
     to_create = []
     to_update = []
     for (row_id, column_id), value in values.items():
         obj = existing.get((row_id, column_id))
-        if obj is None:
+        if value is None:
+            if obj is not None:
+                to_delete.append(obj.pk)
+        elif obj is None:
             to_create.append(model(**{row_field + "_id": row_id, column_field + "_id": column_id, value_field: value}))
         elif getattr(obj, value_field) != value:
             setattr(obj, value_field, value)
