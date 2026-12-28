@@ -558,3 +558,30 @@ class AdminCoursesTests(TestCase):
     def test_head_cannot_open_courses_page(self):
         self.client.force_login(User.objects.get(username="demo.bolum"))
         self.assertEqual(self.client.get(reverse("dashboard:admin_courses")).status_code, 403)
+
+
+
+class SeedShowcaseTests(TestCase):
+    """Sunum verisi: dolu bölüm, Elif örneği bozulmadan, tekrar çalıştırmak güvenli."""
+
+    def test_showcase_fills_department_and_is_repeatable(self):
+        from grades.models import Grade
+
+        call_command("seed_showcase", verbosity=0)
+        counts = (User.objects.count(), Course.objects.count(), Grade.objects.count())
+        call_command("seed_showcase", verbosity=0)
+        self.assertEqual((User.objects.count(), Course.objects.count(), Grade.objects.count()), counts)
+        self.assertEqual(Course.objects.count(), 5)
+        self.assertEqual(User.objects.filter(role=User.Role.STUDENT).count(), 20)
+        self.assertEqual(Course.objects.get(code="CSE 499").instructor.username, "demo.bolum")
+
+    def test_elif_example_is_unchanged(self):
+        from grades.models import Grade
+
+        call_command("seed_showcase", verbosity=0)
+        elif_ = User.objects.get(username="elif")
+        self.assertEqual(
+            sorted((g.assessment.name, int(g.score)) for g in Grade.objects.filter(student=elif_)),
+            [("Ara Sınav I", 90), ("Proje", 80)],
+        )
+        self.assertEqual(elif_.enrollments.count(), 1)
