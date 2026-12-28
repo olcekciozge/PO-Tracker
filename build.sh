@@ -9,5 +9,5 @@ python manage.py migrate --no-input
 
 # Demo data (seed_demo is safe to run again). Turn off with DEMO_SEED=0.
 if [ "${DEMO_SEED:-1}" = "1" ]; then
-  python manage.py seed_demo
+    python manage.py seed_showcase
 fi
