@@ -40,6 +40,9 @@ Open <http://127.0.0.1:8000/> and log in with a demo account (password `demo-pas
 `elif` or `can` (student), `demo.hoca` (instructor), `demo.bolum` (department head),
 `demo.yonetici` (admin). `seed_demo` is safe to run again.
 
+For a fuller department (20 students, 5 courses, 4 instructors, the same data as the live demo) run
+`python manage.py seed_showcase` instead; it runs `seed_demo` first and is also safe to run again.
+
 The local database is `db.sqlite3` and is never committed. Emails (password reset) are printed
 to the terminal instead of being sent.
 
@@ -48,6 +51,7 @@ to the terminal instead of being sent.
 | Task | Command |
 |---|---|
 | Run all tests | `python manage.py test` |
+| Run all tests fast (cheap password hashing, tests only) | `python manage.py test --settings=config.test_settings` |
 | Check the project | `python manage.py check` |
 | After changing a model | `python manage.py makemigrations` then `python manage.py migrate` |
 | Check no migration is missing (CI does this) | `python manage.py makemigrations --check --dry-run` |
@@ -90,11 +94,12 @@ daily work with `runserver`. The generated `staticfiles/` folder is ignored by G
 
 ## Team workflow
 
-1. Work on your own branch (your name); merge the latest `main` into it before you start.
+1. Start every task on a new branch from the latest `main`, named after the task, e.g.
+   `git checkout main`, `git pull`, `git checkout -b feature/grade-export`.
 2. Push the branch and open a pull request into `main`.
 3. GitHub Actions runs the checks and tests on the pull request; merge only when it is green.
 4. After the merge, the site is deployed to Render automatically (see
-   [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+   [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Delete the branch on GitHub.
 
 Commit from your own GitHub account (the contribution chart is part of the CSE 311 report) and
 work only in the apps you own; changes to someone else's app go through a pull request they review.

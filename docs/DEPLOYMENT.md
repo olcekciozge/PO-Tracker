@@ -16,7 +16,7 @@ PostgreSQL database. Every merge into `main` is deployed automatically after the
 3. After the merge, the same job runs again on `main`. If it passes, the `deploy` job sends a
    request to Render's deploy hook (the `RENDER_DEPLOY_HOOK_URL` repository secret).
 4. Render runs [`build.sh`](../build.sh): install requirements, `collectstatic`, `migrate`,
-   `seed_demo`. If any step fails, the old version stays live.
+   `seed_showcase` (demo data). If any step fails, the old version stays live.
 5. Render starts the new version with Gunicorn and switches traffic to it.
 
 A failing test therefore never reaches the live site.
@@ -72,13 +72,13 @@ Render sets `RENDER_EXTERNAL_HOSTNAME` itself; the settings add it to `ALLOWED_H
 - The free database expires 30 days after it is created (Render deletes it 14 days later).
   Created mid-December 2026, it lasts past the 29–30 December demo. To keep the site longer,
   upgrade the database or create a new one and run a deploy (the build migrates and seeds it).
-- No backups on the free database. All demo data can be recreated with `seed_demo`.
+- No backups on the free database. All demo data can be recreated with `seed_showcase`.
 
 ## Demo accounts
 
-Created by `python manage.py seed_demo` (password `demo-pass-2026` for all):
-`elif`, `can` (students), `demo.hoca` (instructor), `demo.bolum` (department head),
-`demo.yonetici` (admin). These are public demo credentials: do not store real student data on
+Created by `python manage.py seed_showcase` (password `demo-pass-2026` for all):
+`elif`, `can` and 18 more students, `demo.hoca`, `ayse.kaya`, `mehmet.ozturk`, `zeynep.arslan`
+(instructors), `demo.bolum` (department head, also teaches CSE 499) and `demo.yonetici` (admin). These are public demo credentials: do not store real student data on
 this deployment.
 
 ## Troubleshooting

@@ -6,7 +6,7 @@ Acıbadem University, Computer Engineering
 A web-based system to manage and maintain the Program Outcome (PO) scores of each student.
 Grades on assessments roll up into Learning Outcome (LO) scores, which roll up into PO scores.
 
-- **Live demo:** _link added after the first deployment_ (free plan: the first visit after a quiet
+- **Live demo:** <https://po-tracker-3o26.onrender.com> (free plan: the first visit after a quiet
   period takes about a minute). Demo accounts are listed in [SETUP.md](SETUP.md).
 - **Run it locally:** [SETUP.md](SETUP.md) · **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
   · **Deployment:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
@@ -86,7 +86,10 @@ Rule: work only in the apps you own; changes to someone else's app go through a 
 
 ## Workflow
 
-- Branches: `main` (stable, deployed) and one branch per member.
+- Branches: `main` (stable, deployed) and one short-lived branch per task, named after the task:
+  `feature/<short-name>`, `fix/<short-name>` or `docs/<short-name>`. Delete the branch after the merge.
+  (Until the last sprint each member worked on one branch named after them; we switched to task branches
+  after feedback from our instructor.)
 - Every change goes in through a pull request into `main`; GitHub Actions must pass before merging.
 - Every merge into `main` is deployed to Render automatically after the tests pass.
 - Everyone commits from their own GitHub account.
